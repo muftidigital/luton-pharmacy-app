@@ -16,6 +16,7 @@ import '../widgets/luton_brand_emblem.dart';
 import '../widgets/luton_footer.dart';
 import '../widgets/product_card.dart';
 import '../widgets/promo_banner_carousel.dart';
+import '../widgets/search_suggestions_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
@@ -254,6 +255,203 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return selected;
   }
 
+  /// Splits the main "Available Now" catalog into chunks of 6 products with
+  /// crisp clinical/editorial banners interleaved between chunks so scrolling
+  /// feels lively and engaging rather than an endless monotonous grid.
+  List<Widget> _buildInterleavedProductSlivers({
+    required BuildContext context,
+    required List<Product> products,
+    required Map<String, int> quantitiesById,
+  }) {
+    final slivers = <Widget>[];
+    const chunkSize = 6;
+
+    Widget buildGridChunk(List<Product> chunk, {bool isLast = false}) {
+      return SliverPadding(
+        padding: EdgeInsets.fromLTRB(14, 4, 14, isLast ? 24 : 12),
+        sliver: SliverLayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.crossAxisExtent;
+            final columns = width >= 960 ? 4 : (width >= 620 ? 3 : 2);
+            return SliverGrid(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final product = chunk[index];
+                  return ProductCard(
+                    product: product,
+                    quantityInCart: quantitiesById[product.id] ?? 0,
+                    onTap: () => context.push('/product/${product.id}'),
+                    onAdd: () => _handleAddToCart(product),
+                  );
+                },
+                childCount: chunk.length,
+              ),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                mainAxisExtent: ProductCard.uniformHeight,
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    Widget buildBanner({
+      required Color bgStart,
+      required Color bgEnd,
+      required IconData icon,
+      required String badge,
+      required String title,
+      required String subtitle,
+      required String ctaLabel,
+      required VoidCallback onTap,
+    }) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Ink(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [bgStart, bgEnd],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(icon, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            badge,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              fontSize: 11.2,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        ctaLabel,
+                        style: TextStyle(
+                          color: bgStart,
+                          fontSize: 11.2,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final banners = <Widget>[
+      buildBanner(
+        bgStart: const Color(0xFFB91C1C),
+        bgEnd: const Color(0xFFDC2626),
+        icon: Icons.document_scanner_rounded,
+        badge: 'PRESCRIPTION DESK • PPB ${LutonBrandInfo.licenceNumber}',
+        title: 'Have a Doctor\'s Prescription?',
+        subtitle: 'Snap & upload in 30 seconds for 5–10 min pharmacist review.',
+        ctaLabel: 'Upload Rx',
+        onTap: () => context.push('/upload-rx'),
+      ),
+      buildBanner(
+        bgStart: const Color(0xFF065F46),
+        bgEnd: const Color(0xFF118B44),
+        icon: Icons.two_wheeler_rounded,
+        badge: 'BOLT SEND • CHINA CENTRE, NGONG ROAD',
+        title: 'Live-Priced Nairobi Dispatch',
+        subtitle: 'Use GPS at checkout for Bolt Send Motorbike & Car delivery.',
+        ctaLabel: 'Flash Deals',
+        onTap: () => context.push('/flash-sales'),
+      ),
+      buildBanner(
+        bgStart: const Color(0xFF0F766E),
+        bgEnd: const Color(0xFF0D9488),
+        icon: Icons.chat_rounded,
+        badge: '24/7 PHARMACIST WHATSAPP',
+        title: 'Need Dosage or Alternative Advice?',
+        subtitle: 'Chat directly with our licensed team on ${LutonBrandInfo.whatsappDisplay}.',
+        ctaLabel: 'WhatsApp',
+        onTap: () => ContactLauncher.openWhatsApp(context),
+      ),
+    ];
+
+    var bannerIdx = 0;
+    for (var start = 0; start < products.length; start += chunkSize) {
+      final end = (start + chunkSize).clamp(0, products.length);
+      final chunk = products.sublist(start, end);
+      final isLast = end >= products.length;
+      slivers.add(buildGridChunk(chunk, isLast: isLast));
+
+      if (!isLast && bannerIdx < banners.length) {
+        slivers.add(banners[bannerIdx]);
+        bannerIdx++;
+      }
+    }
+
+    return slivers;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartItems = ref.watch(cartProvider);
@@ -360,13 +558,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             _openShop(query: value);
                           }
                         },
-                        onSearchTap: () {
-                          if (_searchQuery.trim().isNotEmpty) {
-                            _openShop(query: _searchQuery);
-                          } else {
-                            _openShop();
-                          }
-                        },
+                        onSearchTap: () => SearchSuggestionsSheet.show(
+                          context,
+                          initialQuery: _searchQuery,
+                        ),
                         onClear: () {
                           _searchController.clear();
                           setState(() => _searchQuery = '');
@@ -746,39 +941,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       )
                     else
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-                        sliver: SliverLayoutBuilder(
-                          builder: (context, constraints) {
-                            final width = constraints.crossAxisExtent;
-                            final columns = width >= 960
-                                ? 4
-                                : (width >= 620 ? 3 : 2);
-                            return SliverGrid(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final product = products[index];
-                                  return ProductCard(
-                                    product: product,
-                                    quantityInCart:
-                                        quantitiesById[product.id] ?? 0,
-                                    onTap: () =>
-                                        context.push('/product/${product.id}'),
-                                    onAdd: () => _handleAddToCart(product),
-                                  );
-                                },
-                                childCount: products.length,
-                              ),
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: columns,
-                                mainAxisSpacing: 10,
-                                crossAxisSpacing: 10,
-                                mainAxisExtent: ProductCard.uniformHeight,
-                              ),
-                            );
-                          },
-                        ),
+                      ..._buildInterleavedProductSlivers(
+                        context: context,
+                        products: products,
+                        quantitiesById: quantitiesById,
                       ),
 
                     // 10. Authentic Luton Hospital Pharmacy Clinical Footer with PPB Licence.
@@ -1103,6 +1269,8 @@ class _AmazonSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
                 Expanded(
                   child: TextField(
                     controller: controller,
+                    readOnly: true,
+                    onTap: onSearchTap,
                     onChanged: onChanged,
                     onSubmitted: onSubmitted,
                     textInputAction: TextInputAction.search,
@@ -1112,7 +1280,7 @@ class _AmazonSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
                       fontWeight: FontWeight.w500,
                     ),
                     decoration: const InputDecoration(
-                      hintText: 'Search medicines, products, vitamins...',
+                      hintText: 'Search medicines, symptoms, alternatives...',
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,

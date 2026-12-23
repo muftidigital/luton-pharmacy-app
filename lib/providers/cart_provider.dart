@@ -205,7 +205,7 @@ class PromoVoucherNotifier extends Notifier<PromoVoucher?> {
 
 class WishlistNotifier extends Notifier<Set<String>> {
   @override
-  Set<String> build() => {'luton-001', 'luton-005'};
+  Set<String> build() => <String>{};
 
   void toggle(String productId) {
     if (state.contains(productId)) {

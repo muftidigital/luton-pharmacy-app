@@ -968,7 +968,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     setState(
                       () => _fulfilment = FulfilmentType.riderDelivery,
                     );
-                    _refreshDeliveryQuote();
+                    final hasSavedCoords = ref
+                        .read(addressesProvider)
+                        .any((a) => a.hasCoordinates);
+                    if (!hasSavedCoords) {
+                      _useCurrentGpsLocation();
+                    } else {
+                      _refreshDeliveryQuote();
+                    }
                   },
                 ),
               ),

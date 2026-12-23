@@ -247,10 +247,31 @@ class LutonFooter extends StatelessWidget {
               Text(
                 '© ${DateTime.now().year} ${LutonBrandInfo.brandName}. All rights reserved.',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.78),
+                  color: Colors.white.withValues(alpha: 0.8),
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(
+                    'Developed by ',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.72),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const Text(
+                    'Mufti Digital Media',
+                    style: TextStyle(
+                      color: Color(0xFFA7F3D0),
+                      fontSize: 11.2,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
