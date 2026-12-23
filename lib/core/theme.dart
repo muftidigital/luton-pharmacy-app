@@ -7,7 +7,9 @@ abstract final class LutonBrandInfo {
   static const String licenceNumber = 'BU202603019';
   static const String ppbCode = 'PPB/N/1186';
   static const String helpline = '0111 003 400';
-  static const String helplineIntl = '+254 111 003 400';
+  static const String helplineIntl = '+254111003400';
+  static const String whatsappDisplay = '0726 510 000';
+  static const String whatsappDigits = '254726510000';
   static const String email = 'info@lutonhospital.co.ke';
   static const String address = 'China Centre, Ngong Road, Nairobi, Kenya';
   static const String branchName = 'China Centre, Ngong Road, Nairobi';

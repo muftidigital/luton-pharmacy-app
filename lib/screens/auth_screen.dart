@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/contact_launcher.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
@@ -725,21 +726,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                     ),
                     subtitle: const Text(
-                      'Need help signing in or uploading an Rx? ${LutonBrandInfo.helpline}',
+                      'Chat with our pharmacy team on ${LutonBrandInfo.whatsappDisplay}',
                       style: TextStyle(fontSize: 11.5),
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'WhatsApp / Call Luton Pharmacist: ${LutonBrandInfo.helpline} (24/7)',
-                            ),
-                          ),
-                        );
-                    },
+                    onTap: () => ContactLauncher.openWhatsApp(
+                      context,
+                      message:
+                          'Hello Luton Hospital Pharmacy, I need help signing in or uploading my prescription.',
+                    ),
                   ),
                 ),
               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/contact_launcher.dart';
 import '../core/theme.dart';
 import 'luton_brand_emblem.dart';
 
@@ -216,7 +217,7 @@ class LutonFooter extends StatelessWidget {
                   ),
                   _FooterLinkChip(
                     label: 'WhatsApp Pharmacy',
-                    onTap: onAskAiPharmacist,
+                    onTap: () => ContactLauncher.openWhatsApp(context),
                   ),
                 ],
               ),

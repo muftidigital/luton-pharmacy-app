@@ -45,6 +45,7 @@ dependencies:
   geolocator: ^14.2.0
   flutter_local_notifications: ^19.5.0
   timezone: ^0.10.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

@@ -125,7 +125,7 @@ class _LutonAssistantSheetState extends ConsumerState<LutonAssistantSheet> {
       return const _ChatEntry(
         isUser: false,
         text:
-            'You can speak directly with our 24/7 Luton Hospital Pharmacy desk:\n• Phone / WhatsApp: ${LutonBrandInfo.helpline}\n• Email: ${LutonBrandInfo.email}\n• Branch: ${LutonBrandInfo.address}',
+            'You can speak directly with our 24/7 Luton Hospital Pharmacy desk:\n• WhatsApp: ${LutonBrandInfo.whatsappDisplay}\n• Call: ${LutonBrandInfo.helpline}\n• Email: ${LutonBrandInfo.email}\n• Branch: ${LutonBrandInfo.address}',
       );
     }
 

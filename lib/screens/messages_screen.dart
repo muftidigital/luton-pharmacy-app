@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/contact_launcher.dart';
 import '../core/theme.dart';
 import '../models/pharmacy_order.dart';
 import '../models/prescription_record.dart';
@@ -57,7 +58,7 @@ class MessagesScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Phone / WhatsApp: ${LutonBrandInfo.helpline}',
+                      'WhatsApp: ${LutonBrandInfo.whatsappDisplay}',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
@@ -66,7 +67,7 @@ class MessagesScreen extends ConsumerWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Email: ${LutonBrandInfo.email}',
+                      'Call 24/7: ${LutonBrandInfo.helpline} • ${LutonBrandInfo.email}',
                       style: TextStyle(
                         fontSize: 12,
                         color: LutonColors.inkSecondary,
@@ -79,12 +80,16 @@ class MessagesScreen extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: FilledButton.icon(
                       onPressed: () {
                         Navigator.of(sheetContext).pop();
-                        LutonAssistantSheet.show(context);
+                        ContactLauncher.openWhatsApp(context);
                       },
-                      child: const Text('Ask Assistant'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: LutonColors.primaryGreen,
+                      ),
+                      icon: const Icon(Icons.chat_rounded, size: 17),
+                      label: const Text('WhatsApp Us'),
                     ),
                   ),
                   const SizedBox(width: 10),

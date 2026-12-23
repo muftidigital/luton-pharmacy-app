@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/contact_launcher.dart';
 import '../core/theme.dart';
 import '../models/brand.dart';
 import '../models/category.dart';
@@ -408,8 +409,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 icon: Icons.chat_rounded,
                                 iconColor: LutonColors.primaryGreen,
                                 title: 'WhatsApp Us',
-                                subtitle: 'Pharmacy team',
-                                onTap: () => widget.onNavigateToTab(2),
+                                subtitle: LutonBrandInfo.whatsappDisplay,
+                                onTap: () =>
+                                    ContactLauncher.openWhatsApp(context),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -419,7 +421,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 iconColor: LutonColors.accentRed,
                                 title: 'Call Us',
                                 subtitle: LutonBrandInfo.helpline,
-                                onTap: _showPharmacistHint,
+                                onTap: () =>
+                                    ContactLauncher.callHelpline(context),
                               ),
                             ),
                             const SizedBox(width: 8),
