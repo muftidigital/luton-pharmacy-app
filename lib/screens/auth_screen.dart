@@ -18,9 +18,11 @@ class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({
     super.key,
     this.redirectTo,
+    this.initialRegister = false,
   });
 
   final String? redirectTo;
+  final bool initialRegister;
 
   @override
   ConsumerState<AuthScreen> createState() => _AuthScreenState();
@@ -33,13 +35,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  _AuthMode _mode = _AuthMode.phoneOtp;
-  bool _isRegistering = false;
+  late _AuthMode _mode;
+  late bool _isRegistering;
   bool _obscurePassword = true;
   bool _otpSent = false;
   String? _normalizedPhone;
   int _resendSeconds = 0;
   Timer? _resendTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _isRegistering = widget.initialRegister;
+    _mode = widget.initialRegister
+        ? _AuthMode.emailPassword
+        : _AuthMode.phoneOtp;
+  }
 
   @override
   void dispose() {
@@ -225,55 +236,55 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              // Branded green top header curve.
+              // Clean, airy white clinical header (no giant dark-green wall).
               Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      LutonColors.emeraldDeep,
-                      LutonColors.primaryGreenDark,
-                      LutonColors.primaryGreen,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(28),
+                  color: Colors.white,
+                  border: Border(
+                    bottom: BorderSide(color: LutonColors.hairline),
                   ),
                 ),
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 16, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            LutonBrandEmblem(
-                              size: 46,
-                              radius: 13,
-                              elevated: true,
+                            if (context.canPop())
+                              IconButton(
+                                onPressed: () => context.pop(),
+                                icon: const Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: LutonColors.inkPrimary,
+                                ),
+                              ),
+                            const LutonBrandEmblem(
+                              size: 38,
+                              radius: 10,
                             ),
-                            SizedBox(width: 12),
-                            Expanded(
+                            const SizedBox(width: 10),
+                            const Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     'Luton Hospital Pharmacy',
                                     style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 17,
+                                      color: LutonColors.inkPrimary,
+                                      fontSize: 15.5,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
                                   Text(
-                                    'Verified Ngong Road & Nairobi Dispensing',
+                                    'PPB ${LutonBrandInfo.licenceNumber} • China Centre, Ngong Road',
                                     style: TextStyle(
-                                      color: Color(0xFFD1FAE5),
-                                      fontSize: 12,
+                                      color: LutonColors.primaryGreenDark,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
@@ -281,22 +292,36 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 18),
-                        const Text(
-                          'Welcome Back',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Sign in with Mobile OTP, Email, or Google to track orders and manage verified prescriptions.',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 12.5,
-                            height: 1.4,
+                        const SizedBox(height: 10),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isRegistering
+                                    ? 'Create Patient Account'
+                                    : 'Sign In to Your Account',
+                                style: const TextStyle(
+                                  color: LutonColors.inkPrimary,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                (kIsWeb ||
+                                        defaultTargetPlatform !=
+                                            TargetPlatform.iOS)
+                                    ? 'Use Mobile OTP, Email, or Google to track orders and submit verified prescriptions.'
+                                    : 'Use Mobile OTP or Email to track orders and submit verified prescriptions.',
+                                style: const TextStyle(
+                                  color: LutonColors.inkSecondary,
+                                  fontSize: 12,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -307,10 +332,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
               // Main Auth Card.
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
                 child: Card(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(16),
                     side: const BorderSide(color: LutonColors.hairline),
                   ),
                   child: Padding(
@@ -689,10 +714,72 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             child: const Text(
                               'Continue as Guest',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Center(
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 6,
+                            runSpacing: 2,
+                            children: [
+                              const Text(
+                                'By continuing, you agree to our',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: LutonColors.inkMuted,
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () => ContactLauncher.openWebUrl(
+                                  context,
+                                  LutonBrandInfo.termsUrl,
+                                ),
+                                child: const Text(
+                                  'Terms',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: LutonColors.primaryGreen,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () => ContactLauncher.openWebUrl(
+                                  context,
+                                  LutonBrandInfo.privacyPolicyUrl,
+                                ),
+                                child: const Text(
+                                  'Privacy Policy',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: LutonColors.primaryGreen,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () => ContactLauncher.openWebUrl(
+                                  context,
+                                  LutonBrandInfo.cookiePolicyUrl,
+                                ),
+                                child: const Text(
+                                  'Cookies',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: LutonColors.primaryGreen,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],

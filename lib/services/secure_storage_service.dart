@@ -12,6 +12,7 @@ class SecureStorageService {
   static const String keyAuthUser = 'luton_auth_user';
   static const String keyPreferredBranch = 'luton_preferred_branch';
   static const String keyIncompleteOrders = 'luton_incomplete_orders';
+  static const String keyCookiesConsent = 'luton_cookies_consent';
 
   final FlutterSecureStorage _storage;
   final Map<String, String> _memoryFallback = <String, String>{};

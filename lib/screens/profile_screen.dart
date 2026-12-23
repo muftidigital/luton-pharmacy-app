@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/contact_launcher.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../models/auth_user.dart';
@@ -71,10 +72,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             Navigator.of(sheetContext).pop();
                             _pickAddressFromMap();
                           },
-                          icon: const Icon(Icons.map_outlined, size: 17),
+                          icon: const Icon(Icons.map_outlined, size: 16),
                           label: const Text('Pick on Map'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: LutonColors.inkPrimary,
+                            backgroundColor: LutonColors.primaryGreen,
                             foregroundColor: Colors.white,
                             visualDensity: VisualDensity.compact,
                           ),
@@ -84,13 +85,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: 10),
                     if (addresses.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Column(
                           children: [
                             const Icon(
                               Icons.add_location_alt_outlined,
-                              size: 36,
-                              color: LutonColors.inkSecondary,
+                              size: 34,
+                              color: LutonColors.primaryGreen,
                             ),
                             const SizedBox(height: 8),
                             const Text(
@@ -136,66 +137,67 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ),
                           child: ListTile(
-                          leading: Icon(
-                            addr.isDefault
-                                ? Icons.location_on_rounded
-                                : Icons.location_on_outlined,
-                            color: addr.isDefault
-                                ? LutonColors.primaryGreen
-                                : LutonColors.inkSecondary,
-                          ),
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  addr.label,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                              ),
-                              if (addr.isDefault)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: LutonColors.primaryGreenTint,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Text(
-                                    'Default',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: LutonColors.primaryGreenDark,
+                            dense: true,
+                            leading: Icon(
+                              addr.isDefault
+                                  ? Icons.location_on_rounded
+                                  : Icons.location_on_outlined,
+                              color: addr.isDefault
+                                  ? LutonColors.primaryGreen
+                                  : LutonColors.inkSecondary,
+                            ),
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    addr.label,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
-                          subtitle: Text(
-                            addr.phone.isNotEmpty
-                                ? '${addr.formattedLine}\n${addr.phone}'
-                                : addr.formattedLine,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          onTap: () => ref
-                              .read(addressesProvider.notifier)
-                              .setDefault(addr.id),
-                          trailing: IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              size: 19,
-                              color: LutonColors.inkMuted,
+                                if (addr.isDefault)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: LutonColors.primaryGreenTint,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Text(
+                                      'Default',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: LutonColors.primaryGreenDark,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                            onPressed: () => ref
+                            subtitle: Text(
+                              addr.phone.isNotEmpty
+                                  ? '${addr.formattedLine}\n${addr.phone}'
+                                  : addr.formattedLine,
+                              style: const TextStyle(fontSize: 11.8),
+                            ),
+                            onTap: () => ref
                                 .read(addressesProvider.notifier)
-                                .deleteAddress(addr.id),
+                                .setDefault(addr.id),
+                            trailing: IconButton(
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 19,
+                                color: LutonColors.inkMuted,
+                              ),
+                              onPressed: () => ref
+                                  .read(addressesProvider.notifier)
+                                  .deleteAddress(addr.id),
+                            ),
                           ),
-                        ),
                         ),
                       ),
                     ),
@@ -286,6 +288,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     else
                       ...products.map(
                         (p) => ListTile(
+                          dense: true,
                           contentPadding: EdgeInsets.zero,
                           title: Text(
                             p.name,
@@ -314,12 +317,108 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               );
                             },
                             style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 36),
+                              minimumSize: const Size(0, 34),
                             ),
                             child: const Text('+ Add'),
                           ),
                         ),
                       ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openCookiePreferencesSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final consent = ref.watch(appBootstrapProvider).cookiesConsent;
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Cookie & Storage Preferences',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: LutonColors.inkPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Essential storage keeps your cart, Bolt Send delivery location, and login token secure. Manage your preference anytime.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: LutonColors.inkSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Current setting: ${consent == 'all' ? 'All Cookies Accepted' : (consent == 'essential' ? 'Essential Only' : 'Not Set Yet')}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: LutonColors.primaryGreenDark,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              ref
+                                  .read(appBootstrapProvider.notifier)
+                                  .setCookiesConsent('essential');
+                              Navigator.of(sheetContext).pop();
+                            },
+                            child: const Text('Essential Only'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () {
+                              ref
+                                  .read(appBootstrapProvider.notifier)
+                                  .setCookiesConsent('all');
+                              Navigator.of(sheetContext).pop();
+                            },
+                            child: const Text('Accept All'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          ContactLauncher.openWebUrl(
+                            context,
+                            LutonBrandInfo.cookiePolicyUrl,
+                          );
+                        },
+                        child: const Text('Read Full Cookie Policy'),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -337,33 +436,61 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => const SafeArea(
+      builder: (_) => SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(18, 16, 18, 22),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Pharmacy Policies & Compliance',
+              const Text(
+                'PPB Premises & Pharmacy Compliance',
                 style: TextStyle(
-                  fontSize: 16.5,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: LutonColors.inkPrimary,
                 ),
               ),
-              SizedBox(height: 10),
-              Text(
+              const SizedBox(height: 8),
+              const Text(
                 '• Licensed by the Pharmacy & Poisons Board (PPB), Kenya — Licence ${LutonBrandInfo.licenceNumber} (${LutonBrandInfo.ppbCode}).\n'
-                '• All Prescription-Only Medicines (Rx) require licensed pharmacist verification prior to dispensing.\n'
-                '• Temperature-sensitive medicines are dispatched in cold-chain packs from ${LutonBrandInfo.address} via Bolt Send.\n'
-                '• Patient health records and prescriptions are encrypted and handled strictly for clinical care.',
+                '• Single Flagship Branch: ${LutonBrandInfo.address}.\n'
+                '• Prescription-Only Medicines (Rx) require licensed pharmacist verification before dispensing.\n'
+                '• Support: WhatsApp ${LutonBrandInfo.whatsappDisplay} • Call ${LutonBrandInfo.helpline} • ${LutonBrandInfo.email}',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.6,
                   height: 1.5,
                   color: LutonColors.inkSecondary,
                 ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => ContactLauncher.openWebUrl(
+                      context,
+                      LutonBrandInfo.prescriptionPolicyUrl,
+                    ),
+                    child: const Text('Rx Policy'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => ContactLauncher.openWebUrl(
+                      context,
+                      LutonBrandInfo.deliveryPolicyUrl,
+                    ),
+                    child: const Text('Delivery Policy'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => ContactLauncher.openWebUrl(
+                      context,
+                      LutonBrandInfo.contactUrl,
+                    ),
+                    child: const Text('Support Page'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -422,16 +549,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final addressesCount = ref.watch(addressesProvider).length;
     final defaultAddr = ref.watch(defaultAddressProvider);
     final wishlistCount = ref.watch(wishlistProvider).length;
-    final preferredBranch = ref.watch(appBootstrapProvider).preferredBranch;
+    final bootstrap = ref.watch(appBootstrapProvider);
     final cartHasItems = ref.watch(cartCountProvider) > 0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF3F6F4),
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: LutonColors.inkPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        toolbarHeight: 54,
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, color: LutonColors.hairline),
@@ -442,16 +570,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Text(
               'My Account',
               style: TextStyle(
-                fontSize: 17,
+                fontSize: 16.5,
                 fontWeight: FontWeight.w800,
                 color: LutonColors.inkPrimary,
               ),
             ),
             Text(
-              'Luton Hospital Pharmacy • PPB ${LutonBrandInfo.licenceNumber}',
+              'PPB Licence ${LutonBrandInfo.licenceNumber} • Ngong Road',
               style: TextStyle(
                 fontSize: 10.5,
-                color: LutonColors.inkMuted,
+                color: LutonColors.primaryGreenDark,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -459,17 +587,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
         actions: [
           IconButton(
+            onPressed: () => ContactLauncher.openWhatsApp(context),
+            tooltip: 'WhatsApp Pharmacist',
+            icon: const Icon(
+              Icons.chat_outlined,
+              size: 21,
+              color: LutonColors.primaryGreen,
+            ),
+          ),
+          IconButton(
             onPressed: () => LutonAssistantSheet.show(context),
             tooltip: 'Ask Pharmacist Assistant',
             icon: const Icon(
               Icons.support_agent_outlined,
-              color: LutonColors.inkPrimary,
+              size: 22,
+              color: LutonColors.primaryGreenDark,
             ),
           ),
         ],
       ),
       body: RefreshIndicator(
-        color: LutonColors.inkPrimary,
+        color: LutonColors.primaryGreen,
         onRefresh: () async {
           await Future.wait<void>([
             ref.read(authProvider.notifier).refreshProfile(),
@@ -479,16 +617,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
           children: [
-            // 0. Pending / Cancelled M-Pesa Payment Reminder Card
+            // 0. Incomplete M-Pesa Payment Reminder (only when applicable)
             if (incompleteOrders.isNotEmpty) ...[
               Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: const Color(0xFFFDE68A)),
                 ),
                 child: Column(
@@ -496,84 +634,60 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: const Icon(
-                            Icons.notifications_active_outlined,
-                            color: Color(0xFFB45309),
-                            size: 18,
-                          ),
+                        const Icon(
+                          Icons.notifications_active_outlined,
+                          color: Color(0xFFB45309),
+                          size: 18,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Incomplete Order — Action Needed',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF92400E),
-                                ),
-                              ),
-                              Text(
-                                '${incompleteOrders.first.orderNumber} • ${formatKsh(incompleteOrders.first.total)}',
-                                style: const TextStyle(
-                                  fontSize: 11.8,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFFB45309),
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'Incomplete Order • ${incompleteOrders.first.orderNumber} (${formatKsh(incompleteOrders.first.total)})',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF92400E),
+                            ),
                           ),
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: 'Dismiss',
-                          onPressed: () => ref
+                        InkWell(
+                          onTap: () => ref
                               .read(incompleteOrdersProvider.notifier)
                               .dismiss(incompleteOrders.first.orderNumber),
-                          icon: const Icon(
+                          child: const Icon(
                             Icons.close_rounded,
-                            size: 18,
+                            size: 17,
                             color: Color(0xFF92400E),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       incompleteOrders.first.reason,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         color: LutonColors.inkSecondary,
-                        height: 1.35,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
-                      height: 40,
+                      height: 36,
                       child: FilledButton.icon(
                         onPressed: () =>
                             context.push(cartHasItems ? '/checkout' : '/cart'),
                         style: FilledButton.styleFrom(
                           backgroundColor: LutonColors.primaryGreen,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(9),
                           ),
                         ),
-                        icon: const Icon(Icons.payments_outlined, size: 17),
+                        icon: const Icon(Icons.payments_outlined, size: 16),
                         label: const Text(
                           'Complete M-Pesa Payment',
                           style: TextStyle(
-                            fontSize: 12.8,
+                            fontSize: 12.2,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -584,12 +698,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ],
 
-            // 1. Clean White Account Header Card (replaces heavy green gradient wall)
+            // 1. Compact, Bright Account Header Card (crisp white + soft Luton green accents)
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: LutonColors.hairline),
               ),
               child: user.isSignedIn
@@ -598,14 +712,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Stack(
                           children: [
                             CircleAvatar(
-                              radius: 26,
-                              backgroundColor: const Color(0xFFF1F5F9),
+                              radius: 23,
+                              backgroundColor: LutonColors.primaryGreenTint,
                               child: Text(
                                 user.initials,
                                 style: const TextStyle(
-                                  color: LutonColors.inkPrimary,
+                                  color: LutonColors.primaryGreenDark,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 17,
+                                  fontSize: 16,
                                 ),
                               ),
                             ),
@@ -613,26 +727,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               right: 0,
                               bottom: 0,
                               child: Container(
-                                width: 15,
-                                height: 15,
+                                width: 14,
+                                height: 14,
                                 decoration: BoxDecoration(
                                   color: LutonColors.primaryGreen,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: Colors.white,
-                                    width: 2,
+                                    width: 1.8,
                                   ),
                                 ),
                                 child: const Icon(
                                   Icons.check,
-                                  size: 9,
+                                  size: 8.5,
                                   color: Colors.white,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -642,43 +756,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: LutonColors.inkPrimary,
                                 ),
                               ),
-                              const SizedBox(height: 2),
                               Text(
                                 user.phone ?? user.email ?? 'Signed in',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 12.2,
+                                  fontSize: 12,
                                   color: LutonColors.inkSecondary,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  user.provider == AuthProviderType.google
-                                      ? 'Google Verified Account'
-                                      : 'Verified Patient Account',
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: LutonColors.inkSecondary,
-                                  ),
-                                ),
-                              ),
                             ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: LutonColors.primaryGreenTint,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            user.provider == AuthProviderType.google
+                                ? 'Google'
+                                : 'Verified',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: LutonColors.primaryGreenDark,
+                            ),
                           ),
                         ),
                       ],
@@ -689,19 +801,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Row(
                           children: [
                             Container(
-                              width: 44,
-                              height: 44,
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(12),
+                                color: LutonColors.primaryGreenTint,
+                                borderRadius: BorderRadius.circular(11),
                               ),
                               child: const Icon(
                                 Icons.person_outline_rounded,
-                                size: 24,
-                                color: LutonColors.inkPrimary,
+                                size: 22,
+                                color: LutonColors.primaryGreenDark,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 11),
                             const Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -709,16 +821,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   Text(
                                     'Guest Patient',
                                     style: TextStyle(
-                                      fontSize: 15.5,
+                                      fontSize: 14.5,
                                       fontWeight: FontWeight.w800,
                                       color: LutonColors.inkPrimary,
                                     ),
                                   ),
-                                  SizedBox(height: 2),
                                   Text(
-                                    'Sign in to sync prescriptions, saved map addresses & M-Pesa receipts.',
+                                    'Sign in to sync prescriptions, saved map addresses & receipts.',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 11.5,
                                       color: LutonColors.inkSecondary,
                                     ),
                                   ),
@@ -727,37 +838,72 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 44,
-                          child: FilledButton(
-                            onPressed: () => context.push('/auth'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: LutonColors.inkPrimary,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                        const SizedBox(height: 11),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 39,
+                                child: FilledButton(
+                                  onPressed: () => context.push('/auth'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: LutonColors.primaryGreen,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Sign In',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                            child: const Text(
-                              'Sign In / Create Account',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: SizedBox(
+                                height: 39,
+                                child: OutlinedButton(
+                                  onPressed: () =>
+                                      context.push('/auth?mode=register'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor:
+                                        LutonColors.primaryGreenDark,
+                                    side: const BorderSide(
+                                      color: LutonColors.primaryGreen,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Create Account',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ],
                     ),
             ),
 
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
 
-            // 2. Clean White My Orders Status Strip
+            // 2. Compact My Orders Status Strip (pastel clinical icon tints)
             Container(
-              padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: LutonColors.hairline),
               ),
               child: Column(
@@ -767,7 +913,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const Text(
                         'My Orders',
                         style: TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w800,
                           color: LutonColors.inkPrimary,
                         ),
@@ -780,41 +926,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             Text(
                               'View All',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.8,
                                 fontWeight: FontWeight.w700,
-                                color: LutonColors.inkSecondary,
+                                color: LutonColors.primaryGreen,
                               ),
                             ),
                             Icon(
                               Icons.chevron_right_rounded,
                               size: 16,
-                              color: LutonColors.inkSecondary,
+                              color: LutonColors.primaryGreen,
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       _OrderStatusIconBtn(
                         icon: Icons.assignment_outlined,
+                        iconBg: const Color(0xFFFEF3C7),
+                        iconColor: const Color(0xFFB45309),
                         label: 'Pending Rx',
                         onTap: () => context.push('/orders?tab=pending_rx'),
                       ),
                       _OrderStatusIconBtn(
                         icon: Icons.inventory_2_outlined,
+                        iconBg: const Color(0xFFEFF6FF),
+                        iconColor: const Color(0xFF1D4ED8),
                         label: 'Preparing',
                         onTap: () => context.push('/orders?tab=preparing'),
                       ),
                       _OrderStatusIconBtn(
                         icon: Icons.delivery_dining_outlined,
+                        iconBg: LutonColors.primaryGreenTint,
+                        iconColor: LutonColors.primaryGreenDark,
                         label: 'Dispatched',
                         onTap: () => context.push('/orders?tab=dispatched'),
                       ),
                       _OrderStatusIconBtn(
                         icon: Icons.check_circle_outline_rounded,
+                        iconBg: const Color(0xFFECFDF5),
+                        iconColor: const Color(0xFF047857),
                         label: 'Delivered',
                         onTap: () => context.push('/orders?tab=delivered'),
                       ),
@@ -824,53 +978,52 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
 
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
 
-            // 3. Clean Delivery Location Card (Pin on Map)
+            // 3. Compact Bolt Send Location Row
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: LutonColors.hairline),
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(10),
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     child: const Icon(
                       Icons.pin_drop_outlined,
-                      color: LutonColors.inkPrimary,
-                      size: 20,
+                      color: Color(0xFF1D4ED8),
+                      size: 18,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Bolt Send Delivery Location',
+                          'Bolt Send Location',
                           style: TextStyle(
-                            fontSize: 13.2,
+                            fontSize: 12.8,
                             fontWeight: FontWeight.w800,
                             color: LutonColors.inkPrimary,
                           ),
                         ),
-                        const SizedBox(height: 2),
                         Text(
                           defaultAddr != null
                               ? defaultAddr.formattedLine
-                              : 'Pin your location on the map for live Bolt rates',
-                          maxLines: 2,
+                              : 'Pin your location on map for live Bolt rates',
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11.8,
+                            fontSize: 11.3,
                             color: LutonColors.inkSecondary,
                           ),
                         ),
@@ -878,18 +1031,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  OutlinedButton(
+                  FilledButton.tonal(
                     onPressed: _pickAddressFromMap,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: LutonColors.inkPrimary,
-                      side: const BorderSide(color: LutonColors.hairline),
-                      minimumSize: const Size(0, 34),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: LutonColors.primaryGreenTint,
+                      foregroundColor: LutonColors.primaryGreenDark,
+                      minimumSize: const Size(0, 32),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     child: Text(
                       defaultAddr != null ? 'Change' : 'Pick Map',
                       style: const TextStyle(
-                        fontSize: 11.8,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -898,78 +1051,166 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
 
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            const _SectionLabel('MY PHARMACY'),
+            const SizedBox(height: 6),
 
-            // 4. Clean Grouped Settings & Pharmacy Services Card
+            // 4. Compact Pharmacy Services Card
             Material(
               color: Colors.white,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 side: const BorderSide(color: LutonColors.hairline),
               ),
               child: Column(
                 children: [
                   _ProfileTile(
                     icon: Icons.receipt_long_outlined,
+                    iconBg: LutonColors.primaryGreenTint,
+                    iconColor: LutonColors.primaryGreenDark,
                     title: 'My Orders & Receipts',
-                    subtitle: 'Track M-Pesa payments & Bolt Send riders',
+                    subtitle: 'M-Pesa receipts & Bolt Send tracking',
                     badge: ordersCount > 0 ? '$ordersCount' : null,
                     onTap: () => context.push('/orders'),
                   ),
-                  const Divider(height: 1, indent: 56),
+                  const Divider(height: 1, indent: 54),
                   _ProfileTile(
                     icon: Icons.medication_outlined,
+                    iconBg: const Color(0xFFFEF2F2),
+                    iconColor: LutonColors.accentRed,
                     title: 'Saved Prescriptions (Rx)',
                     subtitle: 'Upload scripts & view pharmacist notes',
                     badge: rxCount > 0 ? '$rxCount' : null,
                     onTap: () => context.push('/upload-rx'),
                   ),
-                  const Divider(height: 1, indent: 56),
+                  const Divider(height: 1, indent: 54),
                   _ProfileTile(
                     icon: Icons.location_on_outlined,
+                    iconBg: const Color(0xFFEFF6FF),
+                    iconColor: const Color(0xFF1D4ED8),
                     title: 'Delivery Addresses',
                     subtitle: defaultAddr != null
                         ? defaultAddr.label
-                        : 'No saved addresses yet',
+                        : 'Manage pinned Nairobi locations',
                     badge: addressesCount > 0 ? '$addressesCount' : null,
                     onTap: _openAddressesSheet,
                   ),
-                  const Divider(height: 1, indent: 56),
+                  const Divider(height: 1, indent: 54),
                   _ProfileTile(
                     icon: Icons.favorite_border_rounded,
+                    iconBg: const Color(0xFFFDF2F8),
+                    iconColor: const Color(0xFFBE185D),
                     title: 'Saved Wishlist',
-                    subtitle: 'Quick reorder your favourite medicines',
+                    subtitle: 'Quick reorder your saved items',
                     badge: wishlistCount > 0 ? '$wishlistCount' : null,
                     onTap: _openWishlistSheet,
                   ),
-                  const Divider(height: 1, indent: 56),
+                  const Divider(height: 1, indent: 54),
                   _ProfileTile(
                     icon: Icons.auto_awesome_outlined,
-                    title: 'Ask Luton Pharmacy Assistant',
-                    subtitle: 'Search in-stock medicines, Rx rules & help',
+                    iconBg: const Color(0xFFFEF3C7),
+                    iconColor: const Color(0xFFB45309),
+                    title: 'Ask Luton Assistant',
+                    subtitle: 'Search in-stock medicines & Rx guidance',
                     onTap: () => LutonAssistantSheet.show(context),
                   ),
-                  const Divider(height: 1, indent: 56),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 12),
+            const _SectionLabel('PRIVACY, POLICIES & SUPPORT'),
+            const SizedBox(height: 6),
+
+            // 5. Compact Legal, Refund, Privacy, Cookies & Support Card (Required by Apple & Google Play)
+            Material(
+              color: Colors.white,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: LutonColors.hairline),
+              ),
+              child: Column(
+                children: [
                   _ProfileTile(
-                    icon: Icons.storefront_outlined,
-                    title: 'Preferred Dispensing Branch',
-                    subtitle: preferredBranch,
-                    onTap: () => context.push('/region'),
+                    icon: Icons.privacy_tip_outlined,
+                    iconBg: const Color(0xFFF1F5F9),
+                    iconColor: const Color(0xFF334155),
+                    title: 'Privacy Policy',
+                    subtitle: 'pharmacy.lutonhospital.co.ke/privacy-policy',
+                    onTap: () => ContactLauncher.openWebUrl(
+                      context,
+                      LutonBrandInfo.privacyPolicyUrl,
+                    ),
                   ),
-                  const Divider(height: 1, indent: 56),
+                  const Divider(height: 1, indent: 54),
+                  _ProfileTile(
+                    icon: Icons.assignment_return_outlined,
+                    iconBg: const Color(0xFFF1F5F9),
+                    iconColor: const Color(0xFF334155),
+                    title: 'Returns & Refund Policy',
+                    subtitle: 'Medicine returns, cancellations & refunds',
+                    onTap: () => ContactLauncher.openWebUrl(
+                      context,
+                      LutonBrandInfo.returnsPolicyUrl,
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 54),
+                  _ProfileTile(
+                    icon: Icons.gavel_outlined,
+                    iconBg: const Color(0xFFF1F5F9),
+                    iconColor: const Color(0xFF334155),
+                    title: 'Terms & Conditions',
+                    subtitle: 'Patient & pharmacy dispensing terms',
+                    onTap: () => ContactLauncher.openWebUrl(
+                      context,
+                      LutonBrandInfo.termsUrl,
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 54),
+                  _ProfileTile(
+                    icon: Icons.cookie_outlined,
+                    iconBg: const Color(0xFFFEF3C7),
+                    iconColor: const Color(0xFFB45309),
+                    title: 'Cookies & Storage Preferences',
+                    subtitle: bootstrap.cookiesConsent == 'all'
+                        ? 'All cookies accepted • Tap to manage'
+                        : (bootstrap.cookiesConsent == 'essential'
+                            ? 'Essential only • Tap to manage'
+                            : 'Manage cookie & privacy consent'),
+                    onTap: _openCookiePreferencesSheet,
+                  ),
+                  const Divider(height: 1, indent: 54),
+                  _ProfileTile(
+                    icon: Icons.support_agent_outlined,
+                    iconBg: LutonColors.primaryGreenTint,
+                    iconColor: LutonColors.primaryGreenDark,
+                    title: 'Contact & Support',
+                    subtitle:
+                        'WhatsApp ${LutonBrandInfo.whatsappDisplay} • Call ${LutonBrandInfo.helpline}',
+                    onTap: () => ContactLauncher.openWebUrl(
+                      context,
+                      LutonBrandInfo.contactUrl,
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 54),
                   _ProfileTile(
                     icon: Icons.verified_user_outlined,
-                    title: 'PPB Compliance & Policies',
+                    iconBg: LutonColors.primaryGreenTint,
+                    iconColor: LutonColors.primaryGreenDark,
+                    title: 'PPB Licence & Premises Proof',
                     subtitle:
-                        'Licence ${LutonBrandInfo.licenceNumber} • ${LutonBrandInfo.helpline}',
+                        '${LutonBrandInfo.licenceNumber} (${LutonBrandInfo.ppbCode}) • China Centre',
                     onTap: _openComplianceSheet,
                   ),
-                  const Divider(height: 1, indent: 56),
+                  const Divider(height: 1, indent: 54),
                   _ProfileTile(
                     icon: Icons.slideshow_outlined,
+                    iconBg: const Color(0xFFF1F5F9),
+                    iconColor: const Color(0xFF475569),
                     title: 'View App Welcome Guide',
-                    subtitle: 'Replay splash & onboarding intro screens',
+                    subtitle: 'Replay welcome intro screens',
                     onTap: () => context.push('/onboarding'),
                   ),
                 ],
@@ -977,49 +1218,67 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
 
             if (user.isSignedIn) ...[
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    await ref.read(authProvider.notifier).signOut();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Signed out successfully.')),
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: LutonColors.accentRed,
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFFECACA)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          await ref.read(authProvider.notifier).signOut();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Signed out successfully.'),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: LutonColors.inkPrimary,
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: LutonColors.hairline),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                        ),
+                        icon: const Icon(Icons.logout_rounded, size: 17),
+                        label: const Text(
+                          'Sign Out',
+                          style: TextStyle(
+                            fontSize: 12.8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  icon: const Icon(Icons.logout_rounded, size: 18),
-                  label: const Text(
-                    'Sign Out',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton.icon(
-                  onPressed: () => _confirmDeleteAccount(context),
-                  style: TextButton.styleFrom(
-                    foregroundColor: LutonColors.inkMuted,
-                  ),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 17),
-                  label: const Text(
-                    'Delete Account',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _confirmDeleteAccount(context),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: LutonColors.accentRed,
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: Color(0xFFFECACA)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                        ),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                        label: const Text(
+                          'Delete Account',
+                          style: TextStyle(
+                            fontSize: 12.8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ],
           ],
@@ -1029,14 +1288,40 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 10.8,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.7,
+          color: LutonColors.inkMuted,
+        ),
+      ),
+    );
+  }
+}
+
 class _OrderStatusIconBtn extends StatelessWidget {
   const _OrderStatusIconBtn({
     required this.icon,
+    required this.iconBg,
+    required this.iconColor,
     required this.label,
     required this.onTap,
   });
 
   final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
   final String label;
   final VoidCallback onTap;
 
@@ -1047,27 +1332,26 @@ class _OrderStatusIconBtn extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: LutonColors.hairline),
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, size: 19, color: LutonColors.inkPrimary),
+                child: Icon(icon, size: 18, color: iconColor),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 10.2,
                   fontWeight: FontWeight.w600,
                   color: LutonColors.inkSecondary,
                 ),
@@ -1083,6 +1367,8 @@ class _OrderStatusIconBtn extends StatelessWidget {
 class _ProfileTile extends StatelessWidget {
   const _ProfileTile({
     required this.icon,
+    required this.iconBg,
+    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -1090,6 +1376,8 @@ class _ProfileTile extends StatelessWidget {
   });
 
   final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -1098,20 +1386,22 @@ class _ProfileTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+      dense: true,
+      visualDensity: const VisualDensity(vertical: -1),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       leading: Container(
-        width: 36,
-        height: 36,
+        width: 32,
+        height: 32,
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(9),
+          color: iconBg,
+          borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, size: 19, color: LutonColors.inkPrimary),
+        child: Icon(icon, size: 17, color: iconColor),
       ),
       title: Text(
         title,
         style: const TextStyle(
-          fontSize: 13.6,
+          fontSize: 13.2,
           fontWeight: FontWeight.w700,
           color: LutonColors.inkPrimary,
         ),
@@ -1120,32 +1410,32 @@ class _ProfileTile extends StatelessWidget {
         subtitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 11.8, color: LutonColors.inkMuted),
+        style: const TextStyle(fontSize: 11.2, color: LutonColors.inkMuted),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (badge != null) ...[
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: LutonColors.primaryGreenTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 badge!,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w800,
-                  color: LutonColors.inkPrimary,
+                  color: LutonColors.primaryGreenDark,
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
           ],
           const Icon(
             Icons.chevron_right_rounded,
-            size: 19,
+            size: 18,
             color: LutonColors.inkMuted,
           ),
         ],

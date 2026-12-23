@@ -15,6 +15,22 @@ abstract final class LutonBrandInfo {
   static const String branchName = 'China Centre, Ngong Road, Nairobi';
   static const double originLatitude = -1.299354665308045;
   static const double originLongitude = 36.796933755825656;
+
+  // Live verified policy & support URLs on pharmacy.lutonhospital.co.ke
+  static const String privacyPolicyUrl =
+      'https://pharmacy.lutonhospital.co.ke/privacy-policy';
+  static const String returnsPolicyUrl =
+      'https://pharmacy.lutonhospital.co.ke/returns-policy';
+  static const String termsUrl =
+      'https://pharmacy.lutonhospital.co.ke/terms-and-conditions';
+  static const String cookiePolicyUrl =
+      'https://pharmacy.lutonhospital.co.ke/cookie-policy';
+  static const String deliveryPolicyUrl =
+      'https://pharmacy.lutonhospital.co.ke/delivery-policy';
+  static const String prescriptionPolicyUrl =
+      'https://pharmacy.lutonhospital.co.ke/prescription-policy';
+  static const String contactUrl =
+      'https://pharmacy.lutonhospital.co.ke/contact-us';
 }
 
 /// Centralized Design System tokens for Luton Hospital Pharmacy, aligned with

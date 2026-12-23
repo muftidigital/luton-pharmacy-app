@@ -7,6 +7,7 @@ import '../models/prescription_record.dart';
 import '../providers/cart_provider.dart';
 import '../providers/navigation_provider.dart';
 import '../providers/prescriptions_provider.dart';
+import '../widgets/cookie_consent_banner.dart';
 import '../widgets/luton_assistant_sheet.dart';
 import '../widgets/luton_drawer.dart';
 import 'cart_screen.dart';
@@ -151,9 +152,19 @@ class _MainShellState extends ConsumerState<MainShell> {
           onSelectCategory: _selectCategoryFromDrawer,
           onAskAiPharmacist: _showPharmacistSupport,
         ),
-        body: IndexedStack(
-          index: currentIndex,
-          children: pages,
+        body: Stack(
+          children: [
+            IndexedStack(
+              index: currentIndex,
+              children: pages,
+            ),
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: CookieConsentBanner(),
+            ),
+          ],
         ),
         bottomNavigationBar: _LutonBottomBar(
           currentIndex: currentIndex,

@@ -66,4 +66,28 @@ abstract final class ContactLauncher {
         ),
       );
   }
+
+  static Future<void> openWebUrl(
+    BuildContext context,
+    String url, {
+    String? fallbackLabel,
+  }) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      try {
+        final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (ok) return;
+      } catch (_) {
+        // Fall through to notice.
+      }
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(fallbackLabel ?? 'Visit $url'),
+        ),
+      );
+  }
 }

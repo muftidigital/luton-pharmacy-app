@@ -59,12 +59,15 @@ class LutonApiAuthService implements AuthService {
       }
       return '';
     } on DioException catch (e) {
-      if (!ApiClient.isReachabilityError(e)) {
-        throw FormatException(
-          ApiClient.extractErrorMessage(e) ?? 'Unable to send OTP.',
-        );
+      if (ApiClient.allowOfflineFallbacks && ApiClient.isReachabilityError(e)) {
+        return demoOtpCode;
       }
-      return demoOtpCode;
+      throw FormatException(
+        ApiClient.formatNetworkError(
+          e,
+          fallback: 'Unable to send OTP right now. Check your connection and retry.',
+        ),
+      );
     }
   }
 
@@ -97,14 +100,17 @@ class LutonApiAuthService implements AuthService {
       }
       return user;
     } on DioException catch (e) {
-      if (!ApiClient.isReachabilityError(e)) {
-        throw FormatException(
-          ApiClient.extractErrorMessage(e) ?? 'Invalid or expired OTP code.',
+      if (ApiClient.allowOfflineFallbacks && ApiClient.isReachabilityError(e)) {
+        return MockLutonAuthService().verifyOtp(
+          normalizedKenyaPhone: normalizedKenyaPhone,
+          otpCode: trimmedOtp,
         );
       }
-      return MockLutonAuthService().verifyOtp(
-        normalizedKenyaPhone: normalizedKenyaPhone,
-        otpCode: trimmedOtp,
+      throw FormatException(
+        ApiClient.formatNetworkError(
+          e,
+          fallback: 'Invalid or expired OTP code. Please try again.',
+        ),
       );
     }
   }
@@ -135,14 +141,22 @@ class LutonApiAuthService implements AuthService {
       }
       return user;
     } on DioException catch (e) {
-      if (!ApiClient.isReachabilityError(e)) {
-        throw FormatException(
-          ApiClient.extractErrorMessage(e) ?? 'Invalid email or password.',
+      if (ApiClient.allowOfflineFallbacks && ApiClient.isReachabilityError(e)) {
+        return MockLutonAuthService().signInWithEmail(
+          email: trimmedEmail,
+          password: password,
         );
       }
-      return MockLutonAuthService().signInWithEmail(
-        email: trimmedEmail,
-        password: password,
+      if (e.response?.statusCode == 404) {
+        throw const FormatException(
+          'Email sign-in is being activated on the server. Please use Phone OTP for instant sign-in.',
+        );
+      }
+      throw FormatException(
+        ApiClient.formatNetworkError(
+          e,
+          fallback: 'Invalid email or password. Please retry.',
+        ),
       );
     }
   }
@@ -186,16 +200,24 @@ class LutonApiAuthService implements AuthService {
       }
       return user;
     } on DioException catch (e) {
-      if (!ApiClient.isReachabilityError(e)) {
-        throw FormatException(
-          ApiClient.extractErrorMessage(e) ?? 'Registration failed.',
+      if (ApiClient.allowOfflineFallbacks && ApiClient.isReachabilityError(e)) {
+        return MockLutonAuthService().registerWithEmail(
+          name: trimmedName,
+          email: trimmedEmail,
+          phone: phone,
+          password: password,
         );
       }
-      return MockLutonAuthService().registerWithEmail(
-        name: trimmedName,
-        email: trimmedEmail,
-        phone: phone,
-        password: password,
+      if (e.response?.statusCode == 404) {
+        throw const FormatException(
+          'Email registration is being activated on the server. Please use Phone OTP to create your account instantly.',
+        );
+      }
+      throw FormatException(
+        ApiClient.formatNetworkError(
+          e,
+          fallback: 'Registration failed. Please check your details and retry.',
+        ),
       );
     }
   }
@@ -218,12 +240,15 @@ class LutonApiAuthService implements AuthService {
       }
       return user;
     } on DioException catch (e) {
-      if (!ApiClient.isReachabilityError(e)) {
-        throw FormatException(
-          ApiClient.extractErrorMessage(e) ?? 'Google sign-in failed.',
-        );
+      if (ApiClient.allowOfflineFallbacks && ApiClient.isReachabilityError(e)) {
+        return MockLutonAuthService().signInWithGoogle(idToken: idToken);
       }
-      return MockLutonAuthService().signInWithGoogle(idToken: idToken);
+      throw FormatException(
+        ApiClient.formatNetworkError(
+          e,
+          fallback: 'Google sign-in could not be completed. Try Phone OTP instead.',
+        ),
+      );
     }
   }
 

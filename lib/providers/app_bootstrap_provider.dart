@@ -12,21 +12,30 @@ class AppBootstrapState {
     this.initialized = false,
     this.seenOnboarding = false,
     this.preferredBranch = 'China Centre, Ngong Road',
+    this.cookiesConsent,
   });
 
   final bool initialized;
   final bool seenOnboarding;
   final String preferredBranch;
 
+  /// `null` until user accepts (`'all'` or `'essential'`).
+  final String? cookiesConsent;
+
+  bool get hasAcceptedCookies =>
+      cookiesConsent != null && cookiesConsent!.isNotEmpty;
+
   AppBootstrapState copyWith({
     bool? initialized,
     bool? seenOnboarding,
     String? preferredBranch,
+    String? cookiesConsent,
   }) {
     return AppBootstrapState(
       initialized: initialized ?? this.initialized,
       seenOnboarding: seenOnboarding ?? this.seenOnboarding,
       preferredBranch: preferredBranch ?? this.preferredBranch,
+      cookiesConsent: cookiesConsent ?? this.cookiesConsent,
     );
   }
 }
@@ -36,13 +45,14 @@ class AppBootstrapNotifier extends Notifier<AppBootstrapState> {
   AppBootstrapState build() => const AppBootstrapState();
 
   /// Runs parallel startup checks (session token, onboarding flag, branch,
-  /// incomplete orders & local notification setup) with a hard timeout.
+  /// cookie consent, incomplete orders & local notification setup).
   Future<AppBootstrapState> runStartupChecks() async {
     final storage = ref.read(secureStorageProvider);
     final authNotifier = ref.read(authProvider.notifier);
 
     var seenOnboarding = state.seenOnboarding;
     var branch = state.preferredBranch;
+    var cookiesConsent = state.cookiesConsent;
 
     try {
       await Future.wait<void>([
@@ -51,6 +61,11 @@ class AppBootstrapNotifier extends Notifier<AppBootstrapState> {
         LutonNotificationService.instance.ensureInitialized(),
         storage.read(SecureStorageService.keySeenOnboarding).then((val) {
           seenOnboarding = val == 'true';
+        }),
+        storage.read(SecureStorageService.keyCookiesConsent).then((val) {
+          if (val != null && val.trim().isNotEmpty) {
+            cookiesConsent = val.trim();
+          }
         }),
         storage.read(SecureStorageService.keyPreferredBranch).then((val) {
           // Single branch: always normalize to China Centre, Ngong Road.
@@ -65,6 +80,7 @@ class AppBootstrapNotifier extends Notifier<AppBootstrapState> {
       initialized: true,
       seenOnboarding: seenOnboarding,
       preferredBranch: branch,
+      cookiesConsent: cookiesConsent,
     );
     return state;
   }
@@ -74,6 +90,13 @@ class AppBootstrapNotifier extends Notifier<AppBootstrapState> {
     await ref
         .read(secureStorageProvider)
         .write(SecureStorageService.keySeenOnboarding, 'true');
+  }
+
+  Future<void> setCookiesConsent(String mode) async {
+    state = state.copyWith(cookiesConsent: mode);
+    await ref
+        .read(secureStorageProvider)
+        .write(SecureStorageService.keyCookiesConsent, mode);
   }
 
   Future<void> setPreferredBranch(String branch) async {

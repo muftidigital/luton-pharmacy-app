@@ -39,6 +39,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/auth',
         builder: (context, state) => AuthScreen(
           redirectTo: state.uri.queryParameters['from'],
+          initialRegister: state.uri.queryParameters['mode'] == 'register',
         ),
       ),
       GoRoute(
