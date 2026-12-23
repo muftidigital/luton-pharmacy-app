@@ -189,7 +189,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         .where((c) => c.name == _selectedDepartment)
         .firstOrNull;
     final bannerTitle = _selectedDepartment == 'All'
-        ? 'All Pharmacy Departments'
+        ? 'All Pharmacy Categories'
         : _selectedDepartment;
     final bannerSubtitle = activeCategoryObj != null &&
             activeCategoryObj.description.isNotEmpty
@@ -212,7 +212,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Departments',
+              'Categories',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,

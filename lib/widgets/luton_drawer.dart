@@ -248,7 +248,7 @@ class LutonDrawer extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Divider(),
                 ),
-                const _DrawerSectionLabel('SHOP BY DEPARTMENT'),
+                const _DrawerSectionLabel('SHOP BY CATEGORY'),
                 ...departments.map((category) {
                   final isSelected =
                       currentTabIndex == 0 && selectedCategory == category;

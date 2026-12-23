@@ -375,8 +375,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               _EditorialSectionHeader(
                                 title: 'Shop by Category',
                                 subtitle: catalog.isFromApi
-                                    ? 'Live departments from Luton Pharmacy'
-                                    : 'Browse licensed pharmacy departments',
+                                    ? 'Live categories from Luton Pharmacy'
+                                    : 'Browse licensed pharmacy categories',
                                 actionLabel: 'See All',
                                 onAction: () => widget.onNavigateToTab(1),
                               ),
