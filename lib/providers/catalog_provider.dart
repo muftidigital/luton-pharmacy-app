@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +25,7 @@ class CatalogState {
     this.isLoading = false,
     this.isFromApi = false,
     this.lastSyncedAt,
+    this.displaySeed = 0,
   });
 
   final List<Category> categories;
@@ -31,6 +34,17 @@ class CatalogState {
   final bool isLoading;
   final bool isFromApi;
   final DateTime? lastSyncedAt;
+  final int displaySeed;
+
+  /// Returns a seed-shuffled copy of [items] whenever [displaySeed] != 0 so
+  /// every app launch and pull-to-refresh surfaces fresh products while
+  /// keeping card positions stable during scrolling and cart updates.
+  List<T> dynamicOrder<T>(List<T> items, {int salt = 0}) {
+    final copy = List<T>.from(items);
+    if (displaySeed == 0 || copy.length <= 1) return copy;
+    copy.shuffle(math.Random(displaySeed ^ salt));
+    return copy;
+  }
 
   /// Only in-stock products (`stock_quantity > 0`) are exposed to storefront views.
   List<Product> get inStockProducts =>
@@ -185,6 +199,7 @@ class CatalogState {
     bool? isLoading,
     bool? isFromApi,
     DateTime? lastSyncedAt,
+    int? displaySeed,
   }) {
     return CatalogState(
       categories: categories ?? this.categories,
@@ -193,6 +208,7 @@ class CatalogState {
       isLoading: isLoading ?? this.isLoading,
       isFromApi: isFromApi ?? this.isFromApi,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      displaySeed: displaySeed ?? this.displaySeed,
     );
   }
 }
@@ -278,6 +294,7 @@ class CatalogNotifier extends Notifier<CatalogState> {
       isFromApi:
           catResult.isFromApi || brandResult.isFromApi || prodResult.isFromApi,
       lastSyncedAt: DateTime.now(),
+      displaySeed: DateTime.now().microsecondsSinceEpoch,
     );
   }
 

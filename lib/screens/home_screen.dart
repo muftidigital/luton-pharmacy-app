@@ -201,6 +201,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     LutonAssistantSheet.show(context);
   }
 
+  /// Builds a dynamic, deduplicated shelf of [count] in-stock products using
+  /// [catalog.displaySeed], prioritizing items with product photos first so
+  /// every app launch and pull-to-refresh feels fresh and vibrant.
+  List<Product> _buildDynamicShelf({
+    required CatalogState catalog,
+    required List<Product> preferredPool,
+    required Set<String> usedIds,
+    required int salt,
+    int count = 8,
+  }) {
+    final allInStock = catalog.inStockProducts;
+    if (allInStock.isEmpty) return const [];
+
+    List<Product> prioritizeWithImages(List<Product> items, int s) {
+      final withImg = items.where((p) => p.imageUrl.trim().isNotEmpty).toList();
+      final noImg = items.where((p) => p.imageUrl.trim().isEmpty).toList();
+      return [
+        ...catalog.dynamicOrder(withImg, salt: s),
+        ...catalog.dynamicOrder(noImg, salt: s + 7),
+      ];
+    }
+
+    final selected = <Product>[];
+    final localSeen = <String>{};
+
+    void takeFrom(List<Product> pool, {required bool respectUsed}) {
+      for (final p in pool) {
+        if (selected.length >= count) break;
+        if (localSeen.contains(p.id)) continue;
+        if (respectUsed && usedIds.contains(p.id)) continue;
+        selected.add(p);
+        localSeen.add(p.id);
+      }
+    }
+
+    // 1. Fresh unused items from this shelf's preferred pool.
+    takeFrom(prioritizeWithImages(preferredPool, salt), respectUsed: true);
+    // 2. Top up with fresh unused items from the full live in-stock catalog.
+    if (selected.length < count) {
+      takeFrom(prioritizeWithImages(allInStock, salt + 31), respectUsed: true);
+    }
+    // 3. If catalog is small, allow reuse so shelf stays full.
+    if (selected.length < count) {
+      takeFrom(prioritizeWithImages(allInStock, salt + 67), respectUsed: false);
+    }
+
+    for (final p in selected) {
+      usedIds.add(p.id);
+    }
+    return selected;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartItems = ref.watch(cartProvider);
@@ -208,20 +260,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final catalog = ref.watch(catalogProvider);
     final branch = ref.watch(appBootstrapProvider).preferredBranch;
     final dbCategories = catalog.categories;
+    final spotlightCategories = catalog.dynamicOrder(dbCategories, salt: 901);
     final brands = catalog.brands;
-    final products = _filterProducts(catalog);
-
-    final offersList = catalog.offersAndPromotions;
-    final newArrivalsList = catalog.newArrivals;
-    final fastSellingList = catalog.fastSelling;
-
-    final quantitiesById = <String, int>{
-      for (final item in cartItems) item.product.id: item.quantity,
-    };
 
     final showMerchandisingRails = _searchQuery.trim().isEmpty &&
         _selectedCategory == 'All' &&
         _rxFilter == null;
+
+    final rawProducts = _filterProducts(catalog);
+    final products = showMerchandisingRails
+        ? catalog.dynamicOrder(rawProducts, salt: 404)
+        : rawProducts;
+
+    final usedShelfIds = <String>{};
+    final newArrivalsList = _buildDynamicShelf(
+      catalog: catalog,
+      preferredPool: catalog.newArrivals,
+      usedIds: usedShelfIds,
+      salt: 101,
+    );
+    final offersList = _buildDynamicShelf(
+      catalog: catalog,
+      preferredPool: catalog.offersAndPromotions,
+      usedIds: usedShelfIds,
+      salt: 202,
+    );
+    final fastSellingList = _buildDynamicShelf(
+      catalog: catalog,
+      preferredPool: catalog.fastSelling,
+      usedIds: usedShelfIds,
+      salt: 303,
+    );
+
+    final quantitiesById = <String, int>{
+      for (final item in cartItems) item.product.id: item.quantity,
+    };
 
     // Resolve live "DEVICES" DB category if present for the Home Devices banner.
     final devicesCategory = dbCategories
@@ -385,7 +458,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 14),
                                 child: _LiveDatabaseCategoryGrid(
-                                  categories: dbCategories.take(2).toList(),
+                                  categories:
+                                      spotlightCategories.take(2).toList(),
                                   inStockProducts: catalog.inStockProducts,
                                   onSelectCategory: _openDatabaseCategory,
                                 ),
@@ -428,13 +502,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
 
-                      // Mid-Feed Live Database Departments Break (e.g., DEVICES & GUT) interleaved between product shelves.
-                      if (dbCategories.length > 2)
+                      // Mid-Feed Live Database Categories Break interleaved between product shelves.
+                      if (spotlightCategories.length > 2)
                         SliverToBoxAdapter(
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(14, 18, 14, 0),
                             child: _LiveDatabaseCategoryGrid(
-                              categories: dbCategories.skip(2).take(4).toList(),
+                              categories:
+                                  spotlightCategories.skip(2).take(4).toList(),
                               inStockProducts: catalog.inStockProducts,
                               onSelectCategory: _openDatabaseCategory,
                             ),
