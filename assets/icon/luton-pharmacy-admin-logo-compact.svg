@@ -1,0 +1,67 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 250 80"
+    role="img"
+    aria-labelledby="title desc"
+>
+    <title id="title">Luton Hospital Pharmacy</title>
+
+    <desc id="desc">
+        Compact Luton Hospital Pharmacy administration logo
+    </desc>
+
+
+    <rect
+        x="4"
+        y="6"
+        width="68"
+        height="68"
+        rx="18"
+        fill="#18a94f"
+    />
+
+
+    <rect
+        x="30"
+        y="19"
+        width="16"
+        height="42"
+        rx="3"
+        fill="#ffffff"
+    />
+
+    <rect
+        x="17"
+        y="32"
+        width="42"
+        height="16"
+        rx="3"
+        fill="#ffffff"
+    />
+
+
+    <text
+        x="88"
+        y="38"
+        fill="#ffffff"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="27"
+        font-weight="700"
+        letter-spacing=".5"
+    >
+        LUTON
+    </text>
+
+
+    <text
+        x="89"
+        y="59"
+        fill="#ffffff"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="9.5"
+        font-weight="500"
+        letter-spacing="1.6"
+    >
+        PHARMACY ADMIN
+    </text>
+</svg>

@@ -1,0 +1,87 @@
+workflows:
+  # 1. FREE iPhone Testing Workflow (NO $99 Apple Developer Account Needed)
+  # Builds an unsigned .ipa you download on Windows and install onto your iPhone
+  # with Sideloadly (using any free personal Apple ID).
+  ios-unsigned-sideload:
+    name: Luton Hospital Pharmacy — Free iPhone Test Build (.ipa)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Static analysis & tests
+        script: |
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Install CocoaPods dependencies
+        script: |
+          find . -name "Podfile" -execdir pod install --repo-update \;
+      - name: Build unsigned iOS release (.app)
+        script: |
+          flutter build ios --release --no-codesign
+      - name: Package Runner.app into sideloadable .ipa
+        script: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r LutonPharmacy-unsigned.ipa Payload
+          rm -rf Payload
+    artifacts:
+      - build/ios/ipa/LutonPharmacy-unsigned.ipa
+
+  # 2. Official App Store & TestFlight Workflow (Use Once You Have the $99 Apple Developer Account)
+  ios-appstore-release:
+    name: Luton Hospital Pharmacy — iOS App Store & TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      # In Codemagic -> Team settings -> Integrations -> App Store Connect,
+      # name your API key integration exactly "LutonAppStore".
+      app_store_connect: LutonAppStore
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: ke.co.lutonhospital.apps
+      vars:
+        BUNDLE_ID: "ke.co.lutonhospital.apps"
+        APP_STORE_APPLE_ID: 0000000000 # Replace with your numeric Apple ID from App Store Connect
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Static analysis & tests
+        script: |
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Install CocoaPods dependencies
+        script: |
+          find . -name "Podfile" -execdir pod install --repo-update \;
+      - name: Flutter build IPA for App Store
+        script: |
+          LATEST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          NEXT_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
+          echo "Building iOS App Store IPA with build number: $NEXT_BUILD_NUMBER"
+          flutter build ipa --release \
+            --build-name=1.0.0 \
+            --build-number="$NEXT_BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
