@@ -165,11 +165,18 @@ void main() {
     await tester.tap(find.text('Continue as Guest'));
     await tester.pumpAndSettle();
 
-    // 4. HomeScreen & 5-Tab Navigation Shell (Home, Categories, Messages, Cart, Account)
+    // 4. HomeScreen & 5-Tab Navigation Shell (Home, Categories, Inbox, Cart, Account)
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pumpAndSettle();
+    if (find.text('Later').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('Luton Hospital'), findsOneWidget);
+    expect(find.byTooltip('Notification Centre'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Categories'), findsOneWidget);
-    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Inbox'), findsOneWidget);
     expect(find.text('Cart'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Flash Sales'), findsOneWidget);

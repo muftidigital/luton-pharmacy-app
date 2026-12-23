@@ -8,12 +8,16 @@ import '../core/theme.dart';
 import '../models/brand.dart';
 import '../models/category.dart';
 import '../models/product.dart';
+import '../providers/addresses_provider.dart';
 import '../providers/app_bootstrap_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/catalog_provider.dart';
+import '../providers/notifications_provider.dart';
+import '../widgets/delivery_location_sheet.dart';
 import '../widgets/luton_assistant_sheet.dart';
 import '../widgets/luton_brand_emblem.dart';
 import '../widgets/luton_footer.dart';
+import '../widgets/map_location_picker_sheet.dart';
 import '../widgets/product_card.dart';
 import '../widgets/promo_banner_carousel.dart';
 import '../widgets/search_suggestions_sheet.dart';
@@ -43,6 +47,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _searchQuery = '';
   bool? _rxFilter;
   bool _showScrollTopFab = false;
+  bool _isDetectingLocation = false;
+  bool _locationPromptScheduled = false;
 
   @override
   void initState() {
@@ -55,7 +61,82 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (catalog.lastSyncedAt == null && !catalog.isLoading) {
         ref.read(catalogProvider.notifier).refresh();
       }
+      _scheduleOneTimeLocationPrompt();
     });
+  }
+
+  void _scheduleOneTimeLocationPrompt() {
+    if (_locationPromptScheduled) return;
+    final bootstrap = ref.read(appBootstrapProvider);
+    final defaultAddr = ref.read(defaultAddressProvider);
+    if (!bootstrap.initialized ||
+        bootstrap.seenLocationPrompt ||
+        bootstrap.deliveryPreference.isNotEmpty ||
+        defaultAddr != null) {
+      return;
+    }
+    _locationPromptScheduled = true;
+    Future<void>.delayed(const Duration(milliseconds: 1100), () {
+      if (!mounted) return;
+      final latestBootstrap = ref.read(appBootstrapProvider);
+      final latestAddr = ref.read(defaultAddressProvider);
+      if (latestBootstrap.seenLocationPrompt ||
+          latestBootstrap.deliveryPreference.isNotEmpty ||
+          latestAddr != null) {
+        return;
+      }
+      ref.read(appBootstrapProvider.notifier).markLocationPromptSeen();
+      DeliveryLocationSheet.show(context, isAutoPrompt: true);
+    });
+  }
+
+  Future<void> _detectGpsInline() async {
+    if (_isDetectingLocation) return;
+    setState(() => _isDetectingLocation = true);
+    try {
+      final picked = await MapLocationPickerScreen.detectCurrentLocation();
+      if (!mounted) return;
+      final saved = ref.read(addressesProvider.notifier).saveFromPickedLocation(
+            picked,
+            label: 'My Current Location',
+          );
+      await ref
+          .read(appBootstrapProvider.notifier)
+          .setDeliveryPreference('delivery');
+      await ref.read(appBootstrapProvider.notifier).markLocationPromptSeen();
+      if (!mounted) return;
+      setState(() => _isDetectingLocation = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: LutonColors.primaryGreenDark,
+            content: Text(
+              'Delivering to ${saved.area.isNotEmpty ? saved.area : saved.estate} (${picked.distanceKm.toStringAsFixed(1)} km from Luton Pharmacy)',
+            ),
+          ),
+        );
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      setState(() => _isDetectingLocation = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(e.message),
+            action: SnackBarAction(
+              label: 'Pick on Map',
+              onPressed: () => DeliveryLocationSheet.show(context),
+            ),
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isDetectingLocation = false);
+      DeliveryLocationSheet.show(context);
+    }
   }
 
   void _onScroll() {
@@ -457,8 +538,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cartItems = ref.watch(cartProvider);
     final cartCount = ref.watch(cartCountProvider);
     final catalog = ref.watch(catalogProvider);
-    final branch = ref.watch(appBootstrapProvider).preferredBranch;
+    final bootstrap = ref.watch(appBootstrapProvider);
+    final defaultAddress = ref.watch(defaultAddressProvider);
+    final unreadNotifications = ref.watch(unreadNotificationCountProvider);
     final dbCategories = catalog.categories;
+
+    final isPickupMode = bootstrap.deliveryPreference == 'pickup';
+    final hasDeliveryLocation = !isPickupMode && defaultAddress != null;
+    final locationLabel = isPickupMode
+        ? 'Pickup: China Centre, Ngong Rd (Free)'
+        : hasDeliveryLocation
+            ? 'Deliver to: ${defaultAddress.area.isNotEmpty ? defaultAddress.area : defaultAddress.estate}'
+            : 'Deliver to: Set your location';
     final spotlightCategories = catalog.dynamicOrder(dbCategories, salt: 901);
     final brands = catalog.brands;
 
@@ -537,19 +628,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     SliverToBoxAdapter(
                       child: _LutonExecutiveHeader(
                         cartCount: cartCount,
+                        unreadNotifications: unreadNotifications,
                         onMenuTap: widget.onOpenDrawer,
                         onUploadRxTap: () => context.push('/upload-rx'),
+                        onNotificationsTap: () => context.push('/notifications'),
                         onCartTap: () => widget.onNavigateToTab(3),
                         onHelplineTap: _showPharmacistHint,
                       ),
                     ),
 
-                    // 2. Pinned Amazon-Grade Search Bar + Delivery Branch Selector.
+                    // 2. Pinned Amazon-Grade Search Bar + Live GPS / Pickup Location Selector.
                     SliverPersistentHeader(
                       pinned: true,
                       delegate: _AmazonSearchHeaderDelegate(
                         controller: _searchController,
-                        branchName: branch,
+                        locationLabel: locationLabel,
+                        isPickupMode: isPickupMode,
+                        hasLocation: hasDeliveryLocation || isPickupMode,
+                        isDetectingGps: _isDetectingLocation,
                         hasQuery: _searchQuery.isNotEmpty,
                         onChanged: (value) =>
                             setState(() => _searchQuery = value),
@@ -567,7 +663,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           setState(() => _searchQuery = '');
                         },
                         onUploadRxTap: () => context.push('/upload-rx'),
-                        onBranchTap: () => context.push('/region'),
+                        onLocationTap: () => DeliveryLocationSheet.show(context),
+                        onUseGpsTap: _detectGpsInline,
                       ),
                     ),
 
@@ -996,14 +1093,18 @@ String _formatCategoryTitle(String raw) {
 class _LutonExecutiveHeader extends StatelessWidget {
   const _LutonExecutiveHeader({
     required this.cartCount,
+    required this.unreadNotifications,
     required this.onUploadRxTap,
+    required this.onNotificationsTap,
     required this.onCartTap,
     required this.onHelplineTap,
     this.onMenuTap,
   });
 
   final int cartCount;
+  final int unreadNotifications;
   final VoidCallback onUploadRxTap;
+  final VoidCallback onNotificationsTap;
   final VoidCallback onCartTap;
   final VoidCallback onHelplineTap;
   final VoidCallback? onMenuTap;
@@ -1139,7 +1240,62 @@ class _LutonExecutiveHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: onNotificationsTap,
+                tooltip: 'Notification Centre',
+                visualDensity: VisualDensity.compact,
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: LutonColors.hairline,
+                          width: 0.8,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.notifications_none_rounded,
+                        color: LutonColors.inkPrimary,
+                        size: 19,
+                      ),
+                    ),
+                    if (unreadNotifications > 0)
+                      Positioned(
+                        right: -3,
+                        top: -3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4.5,
+                            vertical: 1,
+                          ),
+                          constraints: const BoxConstraints(minWidth: 16),
+                          decoration: BoxDecoration(
+                            color: LutonColors.accentRed,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.white, width: 1.3),
+                          ),
+                          child: Text(
+                            unreadNotifications > 9
+                                ? '9+'
+                                : '$unreadNotifications',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               IconButton(
                 onPressed: onCartTap,
                 tooltip: 'Open Cart',
@@ -1148,8 +1304,8 @@ class _LutonExecutiveHeader extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: [
                     Container(
-                      width: 36,
-                      height: 36,
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
                         color: LutonColors.primaryGreenTint,
                         borderRadius: BorderRadius.circular(10),
@@ -1161,7 +1317,7 @@ class _LutonExecutiveHeader extends StatelessWidget {
                       child: const Icon(
                         Icons.shopping_cart_outlined,
                         color: LutonColors.primaryGreenDark,
-                        size: 19,
+                        size: 18,
                       ),
                     ),
                     if (cartCount > 0)
@@ -1205,31 +1361,39 @@ class _LutonExecutiveHeader extends StatelessWidget {
 class _AmazonSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
   _AmazonSearchHeaderDelegate({
     required this.controller,
-    required this.branchName,
+    required this.locationLabel,
+    required this.isPickupMode,
+    required this.hasLocation,
+    required this.isDetectingGps,
     required this.hasQuery,
     required this.onChanged,
     required this.onSubmitted,
     required this.onSearchTap,
     required this.onClear,
     required this.onUploadRxTap,
-    required this.onBranchTap,
+    required this.onLocationTap,
+    required this.onUseGpsTap,
   });
 
   final TextEditingController controller;
-  final String branchName;
+  final String locationLabel;
+  final bool isPickupMode;
+  final bool hasLocation;
+  final bool isDetectingGps;
   final bool hasQuery;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
   final VoidCallback onSearchTap;
   final VoidCallback onClear;
   final VoidCallback onUploadRxTap;
-  final VoidCallback onBranchTap;
+  final VoidCallback onLocationTap;
+  final VoidCallback onUseGpsTap;
 
   @override
-  double get minExtent => 84;
+  double get minExtent => 86;
 
   @override
-  double get maxExtent => 84;
+  double get maxExtent => 86;
 
   @override
   Widget build(
@@ -1333,44 +1497,110 @@ class _AmazonSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
           const SizedBox(height: 6),
-          InkWell(
-            onTap: onBranchTap,
-            borderRadius: BorderRadius.circular(6),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.location_on_rounded,
-                  size: 14,
-                  color: LutonColors.primaryGreen,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    'Deliver / Pickup: $branchName',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: LutonColors.inkSecondary,
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: onLocationTap,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isPickupMode
+                              ? Icons.storefront_rounded
+                              : Icons.location_on_rounded,
+                          size: 14.5,
+                          color: LutonColors.primaryGreen,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            locationLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: LutonColors.inkPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const Text(
-                  'Change',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: LutonColors.primaryGreen,
+              ),
+              const SizedBox(width: 8),
+              if (!hasLocation)
+                Material(
+                  color: LutonColors.primaryGreenTint,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: isDetectingGps ? null : onUseGpsTap,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3.5,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isDetectingGps)
+                            const SizedBox(
+                              width: 11,
+                              height: 11,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.8,
+                                color: LutonColors.primaryGreenDark,
+                              ),
+                            )
+                          else
+                            const Icon(
+                              Icons.my_location_rounded,
+                              size: 12,
+                              color: LutonColors.primaryGreenDark,
+                            ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isDetectingGps ? 'Locating...' : 'Use GPS',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: LutonColors.primaryGreenDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                InkWell(
+                  onTap: onLocationTap,
+                  borderRadius: BorderRadius.circular(6),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Change',
+                        style: TextStyle(
+                          fontSize: 11.2,
+                          fontWeight: FontWeight.w700,
+                          color: LutonColors.primaryGreen,
+                        ),
+                      ),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 15,
+                        color: LutonColors.primaryGreen,
+                      ),
+                    ],
                   ),
                 ),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 15,
-                  color: LutonColors.primaryGreen,
-                ),
-              ],
-            ),
+            ],
           ),
         ],
       ),
@@ -1380,7 +1610,10 @@ class _AmazonSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant _AmazonSearchHeaderDelegate oldDelegate) {
     return oldDelegate.hasQuery != hasQuery ||
-        oldDelegate.branchName != branchName ||
+        oldDelegate.locationLabel != locationLabel ||
+        oldDelegate.isPickupMode != isPickupMode ||
+        oldDelegate.hasLocation != hasLocation ||
+        oldDelegate.isDetectingGps != isDetectingGps ||
         oldDelegate.controller != controller;
   }
 }

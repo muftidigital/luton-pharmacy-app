@@ -56,6 +56,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (userPhone != null && userPhone.isNotEmpty) {
       _mpesaPhoneController.text = userPhone.replaceFirst('+254', '');
     }
+
+    // Automatically respect the customer's GPS delivery location / pickup preference from Home.
+    final bootstrap = ref.read(appBootstrapProvider);
+    final defaultAddr = ref.read(defaultAddressProvider);
+    if (bootstrap.deliveryPreference == 'delivery' ||
+        (bootstrap.deliveryPreference != 'pickup' &&
+            defaultAddr != null &&
+            defaultAddr.hasCoordinates)) {
+      _fulfilment = FulfilmentType.riderDelivery;
+      _selectedAddressId = defaultAddr?.id;
+    } else {
+      _fulfilment = FulfilmentType.counterPickup;
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refreshDeliveryQuote();
     });

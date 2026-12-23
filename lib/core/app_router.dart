@@ -8,6 +8,7 @@ import '../screens/cart_screen.dart';
 import '../screens/checkout_screen.dart';
 import '../screens/flash_sales_screen.dart';
 import '../screens/main_shell.dart';
+import '../screens/notifications_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/orders_screen.dart';
 import '../screens/product_detail_screen.dart';
@@ -59,6 +60,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/messages',
         redirect: (_, _) => '/home?tab=2',
+      ),
+      GoRoute(
+        path: '/inbox',
+        redirect: (_, _) => '/home?tab=2',
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/profile',

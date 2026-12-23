@@ -6,6 +6,8 @@ import '../core/theme.dart';
 import '../models/prescription_record.dart';
 import '../providers/cart_provider.dart';
 import '../providers/navigation_provider.dart';
+import '../providers/notifications_provider.dart';
+import '../providers/orders_provider.dart';
 import '../providers/prescriptions_provider.dart';
 import '../widgets/cookie_consent_banner.dart';
 import '../widgets/luton_assistant_sheet.dart';
@@ -114,7 +116,11 @@ class _MainShellState extends ConsumerState<MainShell> {
     final needsRx = ref.watch(needsPrescriptionProvider);
     final cartCount = ref.watch(cartCountProvider);
     final prescriptions = ref.watch(prescriptionsProvider);
-    final hasUnreadRxOrMsg = needsRx ||
+    final incompleteOrders = ref.watch(incompleteOrdersProvider);
+    final unreadNotifications = ref.watch(unreadNotificationCountProvider);
+    final hasUnreadInbox = needsRx ||
+        incompleteOrders.isNotEmpty ||
+        unreadNotifications > 0 ||
         prescriptions.any(
           (rx) =>
               rx.status == PrescriptionStatus.pending ||
@@ -169,7 +175,7 @@ class _MainShellState extends ConsumerState<MainShell> {
         bottomNavigationBar: _LutonBottomBar(
           currentIndex: currentIndex,
           cartCount: cartCount,
-          hasMessageBadge: hasUnreadRxOrMsg,
+          hasMessageBadge: hasUnreadInbox,
           onTap: _selectTab,
         ),
       ),
@@ -227,9 +233,9 @@ class _LutonBottomBar extends StatelessWidget {
                 onTap: () => onTap(1),
               ),
               _NavItem(
-                label: 'Messages',
-                icon: Icons.chat_bubble_outline_rounded,
-                activeIcon: Icons.chat_bubble_rounded,
+                label: 'Inbox',
+                icon: Icons.inbox_outlined,
+                activeIcon: Icons.inbox_rounded,
                 selected: currentIndex == 2,
                 showDot: hasMessageBadge,
                 onTap: () => onTap(2),

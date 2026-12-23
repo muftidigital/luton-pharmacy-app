@@ -200,12 +200,21 @@ class LutonDrawer extends ConsumerWidget {
                   },
                 ),
                 _DrawerNavTile(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  label: 'Messages & Pharmacist',
+                  icon: Icons.inbox_outlined,
+                  label: 'Inbox & Messages',
                   selected: currentTabIndex == 2,
                   onTap: () {
                     Navigator.of(context).pop();
                     onSelectTab(2);
+                  },
+                ),
+                _DrawerNavTile(
+                  icon: Icons.notifications_none_rounded,
+                  label: 'Notification Centre',
+                  selected: false,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    context.push('/notifications');
                   },
                 ),
                 _DrawerNavTile(
