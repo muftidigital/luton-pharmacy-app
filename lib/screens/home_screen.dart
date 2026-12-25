@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/contact_launcher.dart';
+import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../models/brand.dart';
 import '../models/category.dart';
@@ -13,6 +16,7 @@ import '../providers/app_bootstrap_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/catalog_provider.dart';
 import '../providers/notifications_provider.dart';
+import '../providers/orders_provider.dart';
 import '../widgets/delivery_location_sheet.dart';
 import '../widgets/luton_assistant_sheet.dart';
 import '../widgets/luton_brand_emblem.dart';
@@ -46,7 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late String _localSelectedCategory;
   String _searchQuery = '';
   bool? _rxFilter;
-  bool _showScrollTopFab = false;
+  final ValueNotifier<bool> _showScrollTopFab = ValueNotifier<bool>(false);
   bool _isDetectingLocation = false;
   bool _locationPromptScheduled = false;
 
@@ -142,8 +146,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onScroll() {
     final shouldShow =
         _scrollController.hasClients && _scrollController.offset > 460;
-    if (shouldShow != _showScrollTopFab) {
-      setState(() => _showScrollTopFab = shouldShow);
+    if (shouldShow != _showScrollTopFab.value) {
+      _showScrollTopFab.value = shouldShow;
     }
   }
 
@@ -172,6 +176,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _searchController.dispose();
+    _showScrollTopFab.dispose();
     super.dispose();
   }
 
@@ -541,6 +546,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final bootstrap = ref.watch(appBootstrapProvider);
     final defaultAddress = ref.watch(defaultAddressProvider);
     final unreadNotifications = ref.watch(unreadNotificationCountProvider);
+    final incompleteOrders = ref.watch(incompleteOrdersProvider);
     final dbCategories = catalog.categories;
 
     final isPickupMode = bootstrap.deliveryPreference == 'pickup';
@@ -597,19 +603,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       child: Scaffold(
         backgroundColor: LutonColors.canvasGray,
-        floatingActionButton: _showScrollTopFab
-            ? FloatingActionButton.small(
-                onPressed: () => _scrollController.animateTo(
-                  0,
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutCubic,
-                ),
-                backgroundColor: LutonColors.primaryGreenDark,
-                foregroundColor: Colors.white,
-                tooltip: 'Back to top',
-                child: const Icon(Icons.arrow_upward_rounded),
-              )
-            : null,
+        floatingActionButton: ValueListenableBuilder<bool>(
+          valueListenable: _showScrollTopFab,
+          builder: (context, showFab, _) {
+            if (!showFab) return const SizedBox.shrink();
+            return FloatingActionButton.small(
+              onPressed: () => _scrollController.animateTo(
+                0,
+                duration: const Duration(milliseconds: 380),
+                curve: Curves.easeOutCubic,
+              ),
+              backgroundColor: LutonColors.primaryGreenDark,
+              foregroundColor: Colors.white,
+              tooltip: 'Back to top',
+              child: const Icon(Icons.arrow_upward_rounded),
+            );
+          },
+        ),
         body: Column(
           children: [
             Container(
@@ -680,6 +690,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
 
+                    // 3b. Urgent Resume Banner if an M-Pesa order was interrupted.
+                    if (incompleteOrders.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                          child: _IncompleteOrderHomeBanner(
+                            order: incompleteOrders.first,
+                            onComplete: () => context.push('/checkout'),
+                            onDismiss: () => ref
+                                .read(incompleteOrdersProvider.notifier)
+                                .dismiss(incompleteOrders.first.orderNumber),
+                          ),
+                        ),
+                      ),
+
                     // 4. Editorial Hero Banner Carousel.
                     SliverToBoxAdapter(
                       child: Padding(
@@ -690,44 +715,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
 
-                    // 5. Compact 3-Card Clinical Support Strip (WhatsApp / Call / Upload Rx).
+                    // 5. Super-App 4-Item Floating Clinical Quick-Dock.
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _SupportActionCard(
-                                icon: Icons.chat_rounded,
-                                iconColor: LutonColors.primaryGreen,
-                                title: 'WhatsApp Us',
-                                subtitle: LutonBrandInfo.whatsappDisplay,
-                                onTap: () =>
-                                    ContactLauncher.openWhatsApp(context),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _SupportActionCard(
-                                icon: Icons.call_rounded,
-                                iconColor: LutonColors.accentRed,
-                                title: 'Call Us',
-                                subtitle: LutonBrandInfo.helpline,
-                                onTap: () =>
-                                    ContactLauncher.callHelpline(context),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _SupportActionCard(
-                                icon: Icons.description_outlined,
-                                iconColor: LutonColors.primaryGreenDark,
-                                title: 'Upload Rx',
-                                subtitle: 'Submit securely',
-                                onTap: () => context.push('/upload-rx'),
-                              ),
-                            ),
-                          ],
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                        child: _ClinicalQuickDock(
+                          onUploadRx: () => context.push('/upload-rx'),
+                          onAskAi: () => LutonAssistantSheet.show(context),
+                          onWhatsApp: () =>
+                              ContactLauncher.openWhatsApp(context),
+                          onCall: () => ContactLauncher.callHelpline(context),
                         ),
                       ),
                     ),
@@ -782,12 +779,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
 
-                      // Shelf B: Fresh Wellness Care (Deals & Offers).
+                      // Shelf B: Today's Top Deals (Live Countdown Urgency Shelf).
                       if (offersList.isNotEmpty)
                         SliverToBoxAdapter(
                           child: _EditorialProductShelf(
-                            title: 'Fresh Wellness Care',
-                            subtitle: 'Health products for everyday family care',
+                            title: 'Today’s Top Deals',
+                            subtitle: 'Verified savings on everyday wellness & care',
+                            accentColor: LutonColors.accentRed,
+                            titleBadge: const _LiveDealsCountdownPill(),
                             products: offersList.take(8).toList(),
                             quantitiesById: quantitiesById,
                             onSeeMore: () => _openShop(filter: 'offers'),
@@ -997,8 +996,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
 
-                    // 9. Dense Responsive In-Stock Product Grid.
-                    if (products.isEmpty)
+                    // 9. Dense Responsive In-Stock Product Grid (with shimmer skeleton on initial load).
+                    if (catalog.isLoading && products.isEmpty)
+                      const SliverToBoxAdapter(
+                        child: _HomeCatalogSkeletonGrid(),
+                      )
+                    else if (products.isEmpty)
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -1753,72 +1756,367 @@ class _RibbonChip extends StatelessWidget {
   }
 }
 
-class _SupportActionCard extends StatelessWidget {
-  const _SupportActionCard({
+class _ClinicalQuickDock extends StatelessWidget {
+  const _ClinicalQuickDock({
+    required this.onUploadRx,
+    required this.onAskAi,
+    required this.onWhatsApp,
+    required this.onCall,
+  });
+
+  final VoidCallback onUploadRx;
+  final VoidCallback onAskAi;
+  final VoidCallback onWhatsApp;
+  final VoidCallback onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: LutonColors.hairline),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x090F172A),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            _DockActionItem(
+              icon: Icons.upload_file_rounded,
+              iconBg: const Color(0xFFFEF2F2),
+              iconColor: LutonColors.accentRed,
+              label: 'Upload Rx',
+              sublabel: '5–10m review',
+              onTap: onUploadRx,
+            ),
+            _DockActionItem(
+              icon: Icons.auto_awesome_rounded,
+              iconBg: LutonColors.primaryGreenTint,
+              iconColor: LutonColors.primaryGreenDark,
+              label: 'Ask AI',
+              sublabel: 'Find meds',
+              onTap: onAskAi,
+            ),
+            _DockActionItem(
+              icon: Icons.chat_rounded,
+              iconBg: const Color(0xFFDCFCE7),
+              iconColor: const Color(0xFF15803D),
+              label: 'WhatsApp',
+              sublabel: '0726 510 000',
+              onTap: onWhatsApp,
+            ),
+            _DockActionItem(
+              icon: Icons.call_rounded,
+              iconBg: const Color(0xFFEFF6FF),
+              iconColor: const Color(0xFF1D4ED8),
+              label: 'Call 24/7',
+              sublabel: 'Pharmacist',
+              onTap: onCall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DockActionItem extends StatelessWidget {
+  const _DockActionItem({
     required this.icon,
+    required this.iconBg,
     required this.iconColor,
-    required this.title,
-    required this.subtitle,
+    required this.label,
+    required this.sublabel,
     required this.onTap,
   });
 
   final IconData icon;
+  final Color iconBg;
   final Color iconColor;
-  final String title;
-  final String subtitle;
+  final String label;
+  final String sublabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: LutonColors.cardWhite,
-      borderRadius: BorderRadius.circular(11),
+    return Expanded(
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(11),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: LutonColors.hairline),
-          ),
-          child: Row(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, size: 15, color: iconColor),
+                child: Icon(icon, size: 20, color: iconColor),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10.8,
-                        fontWeight: FontWeight.w800,
-                        color: LutonColors.inkPrimary,
-                      ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w800,
+                  color: LutonColors.inkPrimary,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                sublabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 9.2,
+                  fontWeight: FontWeight.w600,
+                  color: LutonColors.inkMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IncompleteOrderHomeBanner extends StatelessWidget {
+  const _IncompleteOrderHomeBanner({
+    required this.order,
+    required this.onComplete,
+    required this.onDismiss,
+  });
+
+  final IncompleteOrder order;
+  final VoidCallback onComplete;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFFFFBEB),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(13),
+        side: const BorderSide(color: Color(0xFFFCD34D)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: const Icon(
+                Icons.pending_actions_rounded,
+                size: 18,
+                color: Color(0xFFB45309),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Finish M-Pesa Payment • ${formatKsh(order.total)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: LutonColors.inkPrimary,
                     ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 9.2,
-                        color: LutonColors.inkMuted,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  Text(
+                    'Order #${order.orderNumber} is waiting in your cart',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.8,
+                      color: LutonColors.inkSecondary,
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            FilledButton(
+              onPressed: onComplete,
+              style: FilledButton.styleFrom(
+                backgroundColor: LutonColors.primaryGreen,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Pay Now',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+              ),
+            ),
+            IconButton(
+              onPressed: onDismiss,
+              icon: const Icon(Icons.close_rounded, size: 16),
+              color: LutonColors.inkMuted,
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Dismiss',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveDealsCountdownPill extends StatefulWidget {
+  const _LiveDealsCountdownPill();
+
+  @override
+  State<_LiveDealsCountdownPill> createState() =>
+      _LiveDealsCountdownPillState();
+}
+
+class _LiveDealsCountdownPillState extends State<_LiveDealsCountdownPill> {
+  Timer? _timer;
+  late Duration _remaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _remaining = _timeUntilMidnight();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _remaining = _timeUntilMidnight());
+    });
+  }
+
+  Duration _timeUntilMidnight() {
+    final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    return midnight.difference(now);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = _remaining.inHours.toString().padLeft(2, '0');
+    final m = (_remaining.inMinutes % 60).toString().padLeft(2, '0');
+    final s = (_remaining.inSeconds % 60).toString().padLeft(2, '0');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.bolt_rounded,
+            size: 11,
+            color: LutonColors.accentRed,
+          ),
+          const SizedBox(width: 2),
+          Text(
+            '$h:$m:$s',
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: LutonColors.accentRed,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeCatalogSkeletonGrid extends StatelessWidget {
+  const _HomeCatalogSkeletonGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+      child: GridView.builder(
+        padding: EdgeInsets.zero,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 4,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          mainAxisExtent: 250,
+        ),
+        itemBuilder: (_, _) => Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: LutonColors.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 116,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                height: 12,
+                width: 90,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Container(
+                height: 14,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                height: 30,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
             ],
@@ -2214,6 +2512,8 @@ class _EditorialProductShelf extends StatelessWidget {
     required this.onSeeMore,
     required this.onProductTap,
     required this.onAdd,
+    this.accentColor = LutonColors.primaryGreen,
+    this.titleBadge,
   });
 
   final String title;
@@ -2223,53 +2523,59 @@ class _EditorialProductShelf extends StatelessWidget {
   final VoidCallback onSeeMore;
   final ValueChanged<Product> onProductTap;
   final ValueChanged<Product> onAdd;
+  final Color accentColor;
+  final Widget? titleBadge;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _EditorialSectionHeader(
-            title: title,
-            subtitle: subtitle,
-            actionLabel: 'See More',
-            onAction: onSeeMore,
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: ProductCard.uniformHeight,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final availWidth = constraints.maxWidth;
-                final cardWidth = availWidth >= 900
-                    ? ((availWidth - 28 - 40) / 5).clamp(176.0, 210.0)
-                    : (availWidth >= 600
-                        ? ((availWidth - 28 - 20) / 3).clamp(172.0, 206.0)
-                        : 172.0);
-                return ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  itemCount: products.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (context, index) {
-                    final product = products[index];
-                    return SizedBox(
-                      width: cardWidth,
-                      child: ProductCard(
-                        product: product,
-                        quantityInCart: quantitiesById[product.id] ?? 0,
-                        onTap: () => onProductTap(product),
-                        onAdd: () => onAdd(product),
-                      ),
-                    );
-                  },
-                );
-              },
+    return RepaintBoundary(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _EditorialSectionHeader(
+              title: title,
+              subtitle: subtitle,
+              actionLabel: 'See More',
+              accentColor: accentColor,
+              titleBadge: titleBadge,
+              onAction: onSeeMore,
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            SizedBox(
+              height: ProductCard.uniformHeight,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final availWidth = constraints.maxWidth;
+                  final cardWidth = availWidth >= 900
+                      ? ((availWidth - 28 - 40) / 5).clamp(176.0, 210.0)
+                      : (availWidth >= 600
+                          ? ((availWidth - 28 - 20) / 3).clamp(172.0, 206.0)
+                          : 172.0);
+                  return ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    itemCount: products.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return SizedBox(
+                        width: cardWidth,
+                        child: ProductCard(
+                          product: product,
+                          quantityInCart: quantitiesById[product.id] ?? 0,
+                          onTap: () => onProductTap(product),
+                          onAdd: () => onAdd(product),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2281,12 +2587,16 @@ class _EditorialSectionHeader extends StatelessWidget {
     required this.subtitle,
     required this.actionLabel,
     required this.onAction,
+    this.accentColor = LutonColors.primaryGreen,
+    this.titleBadge,
   });
 
   final String title;
   final String subtitle;
   final String actionLabel;
   final VoidCallback onAction;
+  final Color accentColor;
+  final Widget? titleBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -2299,7 +2609,7 @@ class _EditorialSectionHeader extends StatelessWidget {
             width: 3.5,
             height: 28,
             decoration: BoxDecoration(
-              color: LutonColors.primaryGreen,
+              color: accentColor,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -2308,16 +2618,26 @@ class _EditorialSectionHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    color: LutonColors.inkPrimary,
-                    letterSpacing: -0.2,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: LutonColors.inkPrimary,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
+                    if (titleBadge != null) ...[
+                      const SizedBox(width: 7),
+                      titleBadge!,
+                    ],
+                  ],
                 ),
                 Text(
                   subtitle,

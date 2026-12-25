@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/formatters.dart';
@@ -40,23 +41,24 @@ class ProductCard extends ConsumerWidget {
         ? product.category.trim()
         : product.displayBrand;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: LutonColors.cardWhite,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: LutonColors.hairline,
-          width: 1,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x090F172A),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          color: LutonColors.cardWhite,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: LutonColors.hairline,
+            width: 1,
           ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -140,9 +142,12 @@ class ProductCard extends ConsumerWidget {
                           elevation: 1,
                           shadowColor: Colors.black.withValues(alpha: 0.14),
                           child: InkWell(
-                            onTap: () => ref
-                                .read(wishlistProvider.notifier)
-                                .toggle(product.id),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              ref
+                                  .read(wishlistProvider.notifier)
+                                  .toggle(product.id);
+                            },
                             customBorder: const CircleBorder(),
                             child: Padding(
                               padding: const EdgeInsets.all(5),
@@ -287,7 +292,12 @@ class ProductCard extends ConsumerWidget {
                       child: SizedBox(
                         height: 32,
                         child: FilledButton(
-                          onPressed: product.inStock ? onAdd : null,
+                          onPressed: product.inStock
+                              ? () {
+                                  HapticFeedback.lightImpact();
+                                  onAdd();
+                                }
+                              : null,
                           style: FilledButton.styleFrom(
                             backgroundColor: quantityInCart > 0
                                 ? LutonColors.primaryGreenDark
@@ -386,6 +396,7 @@ class ProductCard extends ConsumerWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

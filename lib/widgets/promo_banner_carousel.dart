@@ -32,7 +32,7 @@ class PromoBannerCarousel extends StatefulWidget {
   const PromoBannerCarousel({
     super.key,
     required this.onBannerTap,
-    this.autoPlayInterval = const Duration(seconds: 4),
+    this.autoPlayInterval = const Duration(seconds: 5),
   });
 
   final ValueChanged<String?> onBannerTap;
@@ -43,54 +43,54 @@ class PromoBannerCarousel extends StatefulWidget {
 }
 
 class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
-  final PageController _controller = PageController(viewportFraction: 0.93);
+  final PageController _controller = PageController(viewportFraction: 0.92);
   Timer? _autoPlayTimer;
   int _activeIndex = 0;
   bool _isUserInteracting = false;
 
   static const List<PromoBannerData> _banners = [
     PromoBannerData(
-      tag: 'LUTON HOSPITAL PHARMACY',
-      title: 'Genuine Medicines &\nPersonal Care Delivered',
-      subtitle: 'PPB-licensed dispensing with express Nairobi delivery.',
-      primaryCta: 'Shop Personal Care',
-      secondaryCta: 'Explore',
-      gradientColors: [LutonColors.emeraldDeep, LutonColors.primaryGreen],
+      tag: 'BOLT SEND • CHINA CENTRE, NGONG RD',
+      title: 'Genuine Medicines\nDelivered to Your Door',
+      subtitle: 'Live Bolt Send Nairobi fares or Free 15-min Counter Pickup.',
+      primaryCta: 'Shop Top Deals',
+      secondaryCta: '24/7 Open',
+      gradientColors: [Color(0xFF064E3B), LutonColors.primaryGreen],
       ctaColor: LutonColors.accentRed,
-      icon: Icons.medical_services_rounded,
+      icon: Icons.local_shipping_rounded,
       actionKey: 'offers',
     ),
     PromoBannerData(
-      tag: 'FAST RX VERIFICATION',
-      title: 'Upload Prescription &\nCollect in 15 Mins',
-      subtitle: 'Reviewed by licensed Luton pharmacists 24/7.',
-      primaryCta: 'Upload RX Now',
-      secondaryCta: '15 Min Pickup',
-      gradientColors: [Color(0xFF0A3A24), Color(0xFF15803D)],
-      ctaColor: LutonColors.accentRed,
+      tag: '5–10 MIN PHARMACIST REVIEW',
+      title: 'Upload Prescription &\nOrder in Seconds',
+      subtitle: 'Licensed PPB pharmacists review & pack your Rx safely.',
+      primaryCta: 'Upload Rx Now',
+      secondaryCta: 'PPB Verified',
+      gradientColors: [Color(0xFF7F1D1D), Color(0xFFDC2626)],
+      ctaColor: Color(0xFF0F172A),
       icon: Icons.document_scanner_rounded,
       actionKey: 'upload_rx',
     ),
     PromoBannerData(
-      tag: 'UPGRADE YOUR CARE',
-      title: 'Home Diagnostics &\nMedical Devices',
-      subtitle: 'BP monitors, glucometers & thermometers for less.',
+      tag: 'HOME DIAGNOSTICS & DEVICES',
+      title: 'BP Monitors, Glucometers\n& Care Essentials',
+      subtitle: 'Hospital-grade monitoring devices verified in stock today.',
       primaryCta: 'Browse Devices',
       secondaryCta: 'In Stock',
-      gradientColors: [Color(0xFF0F2937), Color(0xFF0B4F2C)],
-      ctaColor: LutonColors.accentRed,
+      gradientColors: [Color(0xFF0F172A), Color(0xFF0F766E)],
+      ctaColor: LutonColors.primaryGreen,
       icon: Icons.monitor_heart_rounded,
       actionKey: 'Devices',
     ),
     PromoBannerData(
-      tag: 'DAILY WELLNESS DEALS',
-      title: 'Save up to 25% on\nVitamins & Immunity',
-      subtitle: '100% authentic hospital stock • Free delivery above KES 2,500.',
-      primaryCta: 'Shop Deals',
-      secondaryCta: 'Verified',
-      gradientColors: [Color(0xFF7F1D1D), LutonColors.accentRed],
-      ctaColor: LutonColors.primaryGreenDark,
-      icon: Icons.local_offer_rounded,
+      tag: 'DAILY WELLNESS SAVINGS',
+      title: 'Vitamins, Supplements\n& Family Immunity',
+      subtitle: '100% authentic hospital stock • Pay safely with M-Pesa STK.',
+      primaryCta: 'Explore Offers',
+      secondaryCta: 'Save Now',
+      gradientColors: [Color(0xFF065F46), Color(0xFF15803D)],
+      ctaColor: LutonColors.accentRed,
+      icon: Icons.wb_sunny_rounded,
       actionKey: 'Vitamins',
     ),
   ];
@@ -108,7 +108,7 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
       final nextIndex = (_activeIndex + 1) % _banners.length;
       _controller.animateToPage(
         nextIndex,
-        duration: const Duration(milliseconds: 440),
+        duration: const Duration(milliseconds: 480),
         curve: Curves.easeInOutCubic,
       );
     });
@@ -134,60 +134,71 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 162,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification is ScrollStartNotification &&
-                  notification.dragDetails != null) {
-                _isUserInteracting = true;
-              } else if (notification is ScrollEndNotification) {
-                _isUserInteracting = false;
-              }
-              return false;
-            },
-            child: PageView.builder(
-              controller: _controller,
-              itemCount: _banners.length,
-              onPageChanged: (index) => setState(() => _activeIndex = index),
-              itemBuilder: (context, index) {
-                final banner = _banners[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: _EditorialBannerCard(
-                    data: banner,
-                    onTap: () => widget.onBannerTap(banner.actionKey),
-                  ),
-                );
+    return RepaintBoundary(
+      child: Column(
+        children: [
+          SizedBox(
+            height: 168,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification is ScrollStartNotification &&
+                    notification.dragDetails != null) {
+                  _isUserInteracting = true;
+                } else if (notification is ScrollEndNotification) {
+                  _isUserInteracting = false;
+                }
+                return false;
               },
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: _banners.length,
+                onPageChanged: (index) => setState(() => _activeIndex = index),
+                itemBuilder: (context, index) {
+                  final banner = _banners[index];
+                  final isCurrent = index == _activeIndex;
+                  return AnimatedScale(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    scale: isCurrent ? 1.0 : 0.96,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      child: _EditorialBannerCard(
+                        data: banner,
+                        onTap: () => widget.onBannerTap(banner.actionKey),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(_banners.length, (index) {
-            final isActive = index == _activeIndex;
-            return GestureDetector(
-              onTap: () => _goToPage(index),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                height: 6,
-                width: isActive ? 24 : 6,
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? LutonColors.primaryGreen
-                      : LutonColors.inkMuted.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(4),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(_banners.length, (index) {
+              final isActive = index == _activeIndex;
+              return GestureDetector(
+                onTap: () => _goToPage(index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  height: 5.5,
+                  width: isActive ? 22 : 5.5,
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? LutonColors.primaryGreen
+                        : LutonColors.inkMuted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
-              ),
-            );
-          }),
-        ),
-      ],
+              );
+            }),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -205,18 +216,18 @@ class _EditorialBannerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: data.gradientColors.first.withValues(alpha: 0.24),
-            blurRadius: 16,
+            color: data.gradientColors.first.withValues(alpha: 0.22),
+            blurRadius: 14,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -227,34 +238,58 @@ class _EditorialBannerCard extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: data.gradientColors,
               ),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Stack(
               children: [
-                // Subtle editorial rings.
+                // Architectural ambient circles
                 Positioned(
-                  right: -28,
-                  top: -32,
+                  right: -24,
+                  top: -28,
                   child: Container(
-                    width: 132,
-                    height: 132,
+                    width: 138,
+                    height: 138,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.07),
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
                 ),
                 Positioned(
-                  right: 12,
-                  bottom: -10,
-                  child: Icon(
-                    data.icon,
-                    size: 98,
-                    color: Colors.white.withValues(alpha: 0.13),
+                  right: 16,
+                  bottom: -24,
+                  child: Container(
+                    width: 92,
+                    height: 92,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.06),
+                    ),
+                  ),
+                ),
+                // Decorative frosted emblem badge on right
+                Positioned(
+                  right: 14,
+                  top: 34,
+                  child: Container(
+                    width: 66,
+                    height: 66,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Icon(
+                      data.icon,
+                      size: 34,
+                      color: Colors.white.withValues(alpha: 0.92),
+                    ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 13, 92, 13),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -264,7 +299,7 @@ class _EditorialBannerCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
+                          color: Colors.white.withValues(alpha: 0.17),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.22),
@@ -272,11 +307,13 @@ class _EditorialBannerCard extends StatelessWidget {
                         ),
                         child: Text(
                           data.tag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 9.2,
+                            fontSize: 8.8,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
+                            letterSpacing: 0.6,
                           ),
                         ),
                       ),
@@ -287,9 +324,9 @@ class _EditorialBannerCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 17.5,
+                          fontSize: 17,
                           height: 1.15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w900,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -299,72 +336,53 @@ class _EditorialBannerCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.86),
-                          fontSize: 11.2,
+                          color: Colors.white.withValues(alpha: 0.88),
+                          fontSize: 11,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       const Spacer(),
                       Row(
                         children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: data.ctaColor,
-                                borderRadius: BorderRadius.circular(7),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      data.primaryCta,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 5.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  data.primaryCta,
+                                  style: TextStyle(
+                                    color: data.gradientColors.first,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
                                   ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 13,
-                                    color: Colors.white,
-                                  ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 13,
+                                  color: data.gradientColors.first,
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 8),
                           Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(7),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.28),
-                                ),
-                              ),
-                              child: Text(
-                                data.secondaryCta,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10.8,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            child: Text(
+                              data.secondaryCta,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
